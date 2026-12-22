@@ -138,3 +138,7 @@ Nothing was dropped. A pause and resume costs 0.7 ms at 1000 s. The newest frame
 Next, adaptive sampling: spend fewer tokens on older or unchanging video and measure accuracy with the same questions.
 
 Start with one NVIDIA GPU, then compare Apple Silicon and cloud GPUs once the workload is reproducible.
+
+### Frame rate on StreamingBench
+
+On 110 development questions over 40 videos, accuracy was 69% at 0.25 fps, 82% at 0.5, 85.5% at 2 and 84.5% at 8, against 51% with no video. Ingest cost ranged from 0.4% to 16% of real time. See [STREAMINGBENCH.md](STREAMINGBENCH.md) for tasks, costs and limitations.
