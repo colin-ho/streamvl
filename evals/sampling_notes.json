@@ -1,0 +1,344 @@
+[
+ {
+  "id": "216_1",
+  "window": [
+   30,
+   40
+  ],
+  "events": [
+   {
+    "start": 38.75,
+    "end": 40,
+    "label": "“Continuous” on screen"
+   }
+  ],
+  "verdict": "The deciding word appears after the slow rates have stopped looking.",
+  "seen": "“Continuous” starts to appear 1.25 s before the question. At 0.5 FPS the last frame is 2 s before it, so the screen shows only two men and ice cream. 1 FPS catches the word in one frame and scores 100%. The following footage confirms the key: continuous, then discrete data.",
+  "why": "Every rate that saw the word scored 100% and both rates that missed it scored 0%. That is a clean split, though still one question.",
+  "open": "With no video the model scored 75%. The slow rates did worse than guessing, so their stale view may have steered it toward graphs.",
+  "causes": {
+   "missing": "yes",
+   "fresh": "yes",
+   "pairing": "no",
+   "extra": "no",
+   "ambiguous": "no",
+   "readout": "no"
+  }
+ },
+ {
+  "id": "207_2",
+  "window": [
+   8,
+   19
+  ],
+  "events": [
+   {
+    "start": 18.375,
+    "end": 19,
+    "label": "Fourth block joined"
+   }
+  ],
+  "verdict": "The fourth block joins 0.6 s before the question, after the slow rates' last frame.",
+  "seen": "At 18.0 s, the last frame at 0.5 FPS, the fourth block is still in the hand with a visible gap. It touches the row at about 18.4 s. 2 FPS sees it joined at 18.5 s.",
+  "why": "“Three” is the correct count for what 0.5 and 1 FPS were shown, and “two” is correct for 0.25 FPS. The free-form answers say exactly that: 2, 3, 3, then 4, 4, 4.",
+  "open": "At 1 FPS the 18.0 s frame was dropped because it had no partner. It would not have shown the joined block, so pairing did not decide this one.",
+  "causes": {
+   "missing": "yes",
+   "fresh": "yes",
+   "pairing": "no",
+   "extra": "no",
+   "ambiguous": "no",
+   "readout": "no"
+  }
+ },
+ {
+  "id": "204_5",
+  "window": [
+   186,
+   198
+  ],
+  "events": [
+   {
+    "start": 192,
+    "end": 194.5,
+    "label": "Taken apart, scattered"
+   },
+   {
+    "start": 194.5,
+    "end": 198,
+    "label": "Gathered into a pile"
+   }
+  ],
+  "verdict": "At 0.5 FPS the gathering is missing because its frame had no partner. That is not the whole story.",
+  "seen": "The blocks are scattered at 194 s and in a pile from about 194.5 s. 0.5 FPS sampled the pile at 196 s, but that frame was unpaired and never reached the model, so its view ends on scattered blocks.",
+  "why": "1 FPS and above saw both stages and scored 100%. This is the one case where the pairing rule removed a deciding frame.",
+  "open": "0.25 FPS did see the pile, at 196 s, and still scored 25%; it missed the scattered stage. All rates also saw a similar take-apart-and-pile at 57 to 61 s. With no video the score was 100%, so the key is guessable.",
+  "causes": {
+   "missing": "yes",
+   "fresh": "yes",
+   "pairing": "yes",
+   "extra": "no",
+   "ambiguous": "maybe",
+   "readout": "no"
+  }
+ },
+ {
+  "id": "206_4",
+  "window": [
+   121,
+   135
+  ],
+  "events": [
+   {
+    "start": 122,
+    "end": 128.5,
+    "label": "Green picked up, adjusted"
+   },
+   {
+    "start": 131.25,
+    "end": 133.75,
+    "label": "Yellow picked up, placed"
+   }
+  ],
+  "verdict": "0.5 FPS saw the yellow block only as a sliver at the frame edge.",
+  "seen": "The green step is visible at every rate. The yellow block is clear from 131.5 to 133.25 s. 0.5 FPS has 132 s, where it is cut off at the top, and 134 s, where the hand covers it.",
+  "why": "Scores rise with the number of clear yellow frames: 0% at 0.25, 50% at 0.5, 75% at 1, 100% at 2 and above.",
+  "open": "This is weak evidence rather than absent evidence. The free-form answers get the order wrong at several rates, including 2 FPS, so full marks may overstate what the model understood.",
+  "causes": {
+   "missing": "yes",
+   "fresh": "no",
+   "pairing": "no",
+   "extra": "no",
+   "ambiguous": "maybe",
+   "readout": "maybe"
+  }
+ },
+ {
+  "id": "233_2",
+  "window": [
+   124,
+   134
+  ],
+  "events": [
+   {
+    "start": 133,
+    "end": 134,
+    "label": "Paper roll on the floor"
+   }
+  ],
+  "verdict": "The roll drops 1 s before the question. Slow rates never see it, and one frame is not enough.",
+  "seen": "The rabbit still holds the roll at 132.875 s; it is on the floor at 133.0 s and almost out of frame by 133.9 s. The last frames at 0.25 and 0.5 FPS are 132 s and 130 s.",
+  "why": "0.25 and 0.5 FPS could not know. 1 FPS had one frame with the roll on the floor and still scored 0%. Scores then rise to 50% at 2 FPS and 100% at 4.",
+  "open": "Whether 1 FPS failed for lack of motion, or because one small object is easy to miss, cannot be told from these results. No free-form answer gave the key; 8 FPS mentioned the roll but blamed another rabbit.",
+  "causes": {
+   "missing": "yes",
+   "fresh": "yes",
+   "pairing": "no",
+   "extra": "no",
+   "ambiguous": "no",
+   "readout": "maybe"
+  }
+ },
+ {
+  "id": "203_4",
+  "window": [
+   122,
+   134
+  ],
+  "events": [
+   {
+    "start": 129,
+    "end": 130.75,
+    "label": "Green added"
+   },
+   {
+    "start": 131,
+    "end": 134,
+    "label": "Yellow added"
+   }
+  ],
+  "verdict": "The model says “Green” at every rate, but picks “Yellow” from the options at 4 and 8 FPS.",
+  "seen": "Two blue layers are complete by about 128.5 s, green goes on at 129 to 130.5 s, then yellow from 131 s. All of it is clear in the 2, 4 and 8 FPS frames.",
+  "why": "Nothing was missing or stale at 4 and 8 FPS. The free-form answer is right at all six rates, so the failure shows up when choosing a letter, not in the free-form recall.",
+  "open": "The later yellow block may compete with green. But 2 FPS also saw it placed, and scored 100%, so its presence alone does not explain the flip.",
+  "causes": {
+   "missing": "no",
+   "fresh": "no",
+   "pairing": "maybe",
+   "extra": "maybe",
+   "ambiguous": "no",
+   "readout": "yes"
+  }
+ },
+ {
+  "id": "204_3",
+  "window": [
+   66,
+   85
+  ],
+  "events": [
+   {
+    "start": 69.5,
+    "end": 75,
+    "label": "Green set beside red"
+   },
+   {
+    "start": 75.5,
+    "end": 80,
+    "label": "Yellow set on top of red"
+   }
+  ],
+  "verdict": "Two blocks are placed in turn, and the fast rates name the first one placed rather than the first one on top.",
+  "seen": "Green is set against the end of the red block at 70 s. Yellow is pressed onto its top at 75.5 s. When red is twisted at 83.5 s, green stays put, so green was only beside it. The key is right if “on top” is read strictly.",
+  "why": "Every rate saw both steps. 4 and 8 FPS answer green in the options and in free form, so this is a consistent reading, not a letter-picking slip.",
+  "open": "Why the reading changes between 2 and 4 FPS is unknown. 0.5 FPS also said green in free form while choosing yellow, so the slow rates were not settled either.",
+  "causes": {
+   "missing": "no",
+   "fresh": "no",
+   "pairing": "maybe",
+   "extra": "maybe",
+   "ambiguous": "maybe",
+   "readout": "maybe"
+  }
+ },
+ {
+  "id": "209_3",
+  "window": [
+   201,
+   210
+  ],
+  "events": [
+   {
+    "start": 202.5,
+    "end": 205.5,
+    "label": "Green placed"
+   },
+   {
+    "start": 209.25,
+    "end": 210,
+    "label": "Yellow revealed beside it"
+   }
+  ],
+  "verdict": "8 FPS describes the right order in words, then picks the opposite option all four times.",
+  "seen": "Green is placed at about 203.5 s. The hands then hide the table until about 209.25 s, when yellow appears next to it. The placing of yellow is never visible.",
+  "why": "8 FPS has the most frames of the reveal and its free-form answer is correct. 0.5 and 1 FPS stop before the reveal, yet score 50%, the same as 2 FPS, so the scores do not track the evidence.",
+  "open": "Two options mention the same two blocks in different orders, and the video is full of earlier green and yellow blocks. Either could confuse the choice.",
+  "causes": {
+   "missing": "no",
+   "fresh": "no",
+   "pairing": "maybe",
+   "extra": "maybe",
+   "ambiguous": "maybe",
+   "readout": "yes"
+  }
+ },
+ {
+  "id": "203_1",
+  "window": [
+   8,
+   15
+  ],
+  "events": [
+   {
+    "start": 9.5,
+    "end": 15,
+    "label": "Yellow blocks in view"
+   }
+  ],
+  "verdict": "The block has eight studs in two rows, but the front row of four is what stands out.",
+  "seen": "The blocks appear at 9.5 s. Four studs stand up clearly along the front; the back row is hard to see at the 640 x 352 the model gets.",
+  "why": "The free-form answer is “4” at 1, 2, 4 and 8 FPS. The options scored 100% at 1, 2 and 4 FPS despite that, so 8 FPS did not lose knowledge the others clearly had.",
+  "open": "0.5 FPS is the only rate to say 8 in free form, from three frames that show a block. That may be luck.",
+  "causes": {
+   "missing": "no",
+   "fresh": "no",
+   "pairing": "maybe",
+   "extra": "maybe",
+   "ambiguous": "maybe",
+   "readout": "yes"
+  }
+ },
+ {
+  "id": "201_4",
+  "window": [
+   115,
+   139
+  ],
+  "events": [
+   {
+    "start": 118.75,
+    "end": 120.75,
+    "label": "Red-orange block added"
+   }
+  ],
+  "verdict": "The key depends on whether red-orange and orange count as one colour.",
+  "seen": "The build uses yellow, green, blue and orange. Some blocks look red-orange, which would make five. The finished train shown at the start also has purple and red.",
+  "why": "Every rate splits between four and five, and none exceeds 75%. The drop at 8 FPS is one more vote for five than at 2 FPS.",
+  "open": "This looks like an unstable answer to a debatable question. It says little about sampling.",
+  "causes": {
+   "missing": "no",
+   "fresh": "no",
+   "pairing": "maybe",
+   "extra": "maybe",
+   "ambiguous": "yes",
+   "readout": "maybe"
+  }
+ },
+ {
+  "id": "216_2",
+  "window": [
+   169,
+   179
+  ],
+  "events": [
+   {
+    "start": 174,
+    "end": 179,
+    "label": "Empty data table"
+   }
+  ],
+  "verdict": "Two of the options happen soon after the question, one after the other.",
+  "seen": "The screen shows an empty table with an arrow in one cell. In the footage just after the question a number is filled in; within about half a minute the speaker is reading values from a table.",
+  "why": "The key comes first, so it is defensible. But 8 FPS split its votes between “fill in” and “interpret”, which are both close to what follows. Its free-form answer is “fill in”.",
+  "open": "All rates from 0.5 FPS up saw the table. Nothing in the frames explains the change.",
+  "causes": {
+   "missing": "no",
+   "fresh": "no",
+   "pairing": "maybe",
+   "extra": "maybe",
+   "ambiguous": "yes",
+   "readout": "yes"
+  }
+ },
+ {
+  "id": "248_2",
+  "window": [
+   137,
+   151
+  ],
+  "events": [
+   {
+    "start": 138,
+    "end": 143,
+    "label": "Mr. Bean gets in the taxi"
+   },
+   {
+    "start": 147.25,
+    "end": 149.25,
+    "label": "Taxi drives off"
+   }
+  ],
+  "verdict": "No rate answers this one reliably, so the 8 FPS dip may be noise.",
+  "seen": "Mr. Bean opens the door at 138 s and is in the back seat by 140.5 s. The driver starts the meter and the taxi leaves at about 147.5 s.",
+  "why": "Scores wander between 25% and 75% with no trend, and the free-form answers wrongly say he is not in the taxi. With no video the model scored 75%.",
+  "open": "The key gives one reason and “the passenger instructs the driver” is close to it, though the model mostly chose “just got out of another vehicle” instead.",
+  "causes": {
+   "missing": "no",
+   "fresh": "no",
+   "pairing": "maybe",
+   "extra": "maybe",
+   "ambiguous": "maybe",
+   "readout": "maybe"
+  }
+ }
+]

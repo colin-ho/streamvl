@@ -85,6 +85,18 @@ Ingest is preprocessing, transfer, vision and language, and excludes decoding (5
 
 Accuracy rises steeply from 0.25 to 0.5 fps, then little. 0.5 fps gives up about 3 points to 2 fps for a quarter of the tokens. No gain above 2 fps is detectable here, while 8 fps costs 5.4 times the ingest of 2 fps.
 
+### Why rates disagree
+
+`scripts/sampling_report.py` rebuilds the frames each rate saw for the 12 questions with the largest differences, and writes a local HTML report. It uses recorded results and does no inference. Judgements are in `evals/sampling_notes.json`.
+
+```sh
+uv run scripts/sampling_report.py results/dev201.jsonl
+```
+
+- Five questions account for 3.5 of the 3.75 question-points 0.5 fps loses to 2 fps. In four, the deciding moment comes after its last frame; in one, the deciding object is barely visible.
+- When 8 fps does worse, missing or stale evidence is ruled out, because its frames are a superset. The cause is not established. Some free-form answers are right where the letter choice is wrong, and some questions are debatable.
+- An unpaired last sample is dropped at 1 fps and below. That hid a deciding frame in one of the 12 (204_5). Across all 110 questions, an older last frame at 0.5 fps shows no clear trend in accuracy.
+
 ### Limitations
 
 - **Much of the set is guessable.** The model scores 51% with no video against 25% chance, and picks the right answer in all four rotations on 25 of 110 questions. 63 questions score the same at every rate, so few items separate the policies.
