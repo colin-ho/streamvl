@@ -64,7 +64,7 @@ uv run scripts/vision_cache.py data/kitchen.mp4 "What food was the person cuttin
 | 30 s | 718 ms | 397 ms | 1.8x |
 | 58 s | 1408 ms | 797 ms | 1.8x |
 
-Ingest costs about 12 ms per second of video, 8 of them in the vision encoder, and stores 1.1 MB. It was measured unpaced, so queueing and processing lag are not covered yet. A pair encoded alone differs from the same pair in a batch only by rounding (0.2% relative error).
+Ingest costs about 12 ms per second of video, 8 of them in the vision encoder, and stores 1.1 MB. It was measured unpaced; see real-time playback below. A pair encoded alone differs from the same pair in a batch only by rounding (0.2% relative error).
 
 Prefill is nearly all of the cached time and grows with the window. Language memory removes that.
 
@@ -88,7 +88,7 @@ Pass a longer video and `--history 10 58 300 600 1080` for the table below. That
 
 Both changes in `streamvl/attention.py` were needed to get there. At 600 s, TTFT was 129 ms with stock Transformers, 103 ms after preallocating the key/value buffer, and 20 ms after switching to the Flash kernel. Stock ran out of the 32 GB of GPU memory before 1080 s.
 
-Limits: memory always covers everything since it started, because old frames cannot be removed from linear-attention state. The context fills after about 19 minutes. `restart(start)` then rebuilds from cached vision embeddings. Ingest is still measured unpaced, 
+Limits: memory always covers everything since it started, because old frames cannot be removed from linear-attention state. The context fills after about 19 minutes. `restart(start)` then rebuilds from cached vision embeddings. Ingest in this table is unpaced; see real-time playback below.
 
 ### Accuracy
 
