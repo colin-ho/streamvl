@@ -2,6 +2,8 @@
 
 How much video can a frozen Qwen3.5-4B process while staying current and answering questions accurately?
 
+See the [project roadmap](ROADMAP.md) for the research questions, experiment order and criteria for changing direction.
+
 ## Start on the NVIDIA machine
 
 Run the read-only environment check with Python 3.9 or newer. It needs no third-party packages and works before PyTorch is installed.
