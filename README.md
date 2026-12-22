@@ -88,8 +88,31 @@ Pass a longer video and `--history 10 58 300 600 1080` for the table below. That
 
 Both changes in `streamvl/attention.py` were needed to get there. At 600 s, TTFT was 129 ms with stock Transformers, 103 ms after preallocating the key/value buffer, and 20 ms after switching to the Flash kernel. Stock ran out of the 32 GB of GPU memory before 1080 s.
 
-Limits: memory always covers everything since it started, because old frames cannot be removed from linear-attention state. The context fills after about 19 minutes. `restart(start)` then rebuilds from cached vision embeddings. Ingest is still measured unpaced, and accuracy is not measured yet.
+Limits: memory always covers everything since it started, because old frames cannot be removed from linear-attention state. The context fills after about 19 minutes. `restart(start)` then rebuilds from cached vision embeddings. Ingest is still measured unpaced, 
 
-Next, script timestamped questions with known answers and measure accuracy against history length.
+### Accuracy
+
+`evals/kitchen.json` has 20 "right now" questions and 36 about the past (13 distinct, asked at several delays) over 18 minutes of one kitchen video. The key was written from sampled frames before running the model. Wrong options are mostly things that really happened earlier, so a stale answer scores as wrong. `scripts/accuracy.py` asks each question with the four options rotated and compares history lengths. The source video is not in the repo.
+
+```sh
+uv run scripts/accuracy.py path/to/16_17_360p.mp4                      # about 2 minutes
+uv run scripts/accuracy.py path/to/16_17_360p.mp4 --windows 10 60 300  # about 4 minutes
+```
+
+| Question | No video | Last 10 s | Last 60 s | Full history |
+|---|---|---|---|---|
+| "What is the person doing right now?" | 41% | 85% | 68% | 59% |
+| "... in the latest frames?" | 40% | 100% | 91% | 78% |
+| "It is now <T seconds>. ... right now?" | 39% | 100% | 99% | 94% |
+| Timestamp and "latest frames" together | 38% | 100% | 100% | 98% |
+| Past events | 31% | 40% | 40% | 89% |
+
+With the last 300 s, past events score 68%: 92% when the event is inside the window, 35% when it is not. Chance is 25%.
+
+Long history makes a plain "right now" question stale. Stating the time of the newest frames nearly removes that, for a few extra prompt tokens. Free-form answers, graded by hand, show the same pattern: 2 of 20 right with full history, 15 of 20 with the timestamp. With the last 10 s it is 15 and 19 of 20.
+
+This is one video and a small set, so treat differences of a few points as noise. Whether the timestamp affects questions about the past is not tested.
+
+Next, replay in real time, so questions and new frames compete for the GPU, and measure processing lag.
 
 Start with one NVIDIA GPU, then compare Apple Silicon and cloud GPUs once the workload is reproducible.
