@@ -20,7 +20,7 @@ For whole-second questions the fresh pair is exactly the last pair the 2 fps str
 |---|---|---|---|---|
 | StreamingBench 201-250, development | Original set, reported separately | 110 | 40 | on disk |
 | StreamingBench 101-150, development | New: text, counting, summaries, spatial | 198 | 40 | 6.3 GB |
-| OVO-Bench subset | New: 584 current-scene, 371 recall | 955 | 359 | 21.6 GB |
+| OVO-Bench subset | New: 583 current-scene, 370 recall | 953 | 358 | 21.6 GB |
 
 `scripts/questions.py` holds the selection rules, which use only annotations and file sizes. StreamingBench videos divisible by five stay held out. A fifth of OVO-Bench videos (225 questions, 75 videos), chosen by hashing file names, are held out the same way. Neither is downloaded or scored.
 
@@ -75,5 +75,6 @@ Runs append one video at a time and resume where they stopped. OVO-Bench is CC B
 
 - Neither benchmark labels how long an event stays visible, so short-lived events are only covered indirectly, by sample age and by the action and counting tasks.
 - OVO-Bench's repetition, step and wait-for-evidence tasks need different scoring and are not used. Its hallucination task is left out because its key is always "Unable to answer".
+- Two OVO-Bench questions are asked after their video ends and were dropped after downloading, before scoring. 91 more are on OpenEQA scans stored at 1 frame/s, where the two frames of a refresh pair can be the same image.
 - Dropping files over 500 MB removes 54 questions, mostly long game videos.
 - Refresh changes two things at once: newer frames, and one more pair. This comparison cannot separate them.

@@ -7,7 +7,8 @@ saw the new footage:
 - videos divisible by five (StreamingBench) or hashing to a fifth (OVO-Bench) are
   held out;
 - OVO-Bench drops files over 500 MB, questions whose key contradicts their own
-  answer text, repeated options, repeated questions, and the HLD task, whose key
+  answer text, repeated options, repeated questions, two asked after their video
+  ends, and the HLD task, whose key
   is always "Unable to answer".
 """
 import hashlib
@@ -26,6 +27,7 @@ OVO_TASKS = {"EPM": "Episodic memory", "ASI": "Action sequence", "STU": "Spatial
              "OJR": "Object recognition", "ATR": "Attribute recognition",
              "ACR": "Action recognition", "OCR": "Text recognition", "FPD": "Future prediction"}
 RECALL = {"EPM", "ASI"}
+PAST_END = {603, 1416}  # asked at 33 and 630.7 s of videos lasting 31.8 and 594.2 s
 
 
 def streamingbench(first):
@@ -58,6 +60,7 @@ def ovo(sizes, heldout=False, drops=None):
         why = ("outside 5-1080 s" if not FIRST <= x["realtime"] <= LAST else
                "file over 500 MB" if sizes[x["video"]] > MAX_BYTES else
                "repeated options" if len(set(options)) < len(options) else
+               "asked after the video ends" if x["id"] in PAST_END else
                "key contradicts answer" if said in options and options[x["gt"]] != said else
                "repeated question" if key in seen else
                "other split" if ovo_held_out(x["video"]) != heldout else None)
