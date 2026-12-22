@@ -34,18 +34,22 @@ Read BENCHMARK.md and the baseline below. Keep the weights frozen. Teach one sys
 
 ## Status
 
-The baseline engine in `streamvl/engine.py` recomputes the whole window for every question. Its output matches Hugging Face `generate` token for token. Measured on an RTX 5090 with 10 seconds of video at 2 frames/s and 640 x 352 (2,200 visual tokens, 20 runs):
+The engine in `streamvl/engine.py` recomputes the whole window for every question. Its output matches Hugging Face `generate` token for token on the test questions. Measured on an RTX 5090 at 2 frames/s and 640 x 352, p50 in ms:
 
-| Stage | p50 ms |
-|---|---|
-| Decode video | 38 |
-| Preprocess | 19 |
-| Transfer | 5 |
-| Vision encoder | 54 |
-| Prefill | 188 |
-| **Time to first token** | **302** |
-| Each new token | 11.5 |
+| Stage | 10 s, reference | 10 s, fast kernel | 58 s, reference | 58 s, fast kernel |
+|---|---|---|---|---|
+| Decode video | 38 | 38 | 156 | 154 |
+| Preprocess | 20 | 20 | 110 | 111 |
+| Transfer | 5 | 5 | 23 | 24 |
+| Vision encoder | 54 | 54 | 328 | 328 |
+| Prefill | 188 | 128 | 1164 | 786 |
+| **Time to first token** | **304** | **245** | **1782** | **1404** |
+| Each new token | 11.6 | 10.9 | 11.6 | 11.1 |
 
-Linear attention takes 110 ms of prefill because Transformers falls back to a reference implementation that loops over 64-token chunks. An optimized kernel is the first thing to try. After that, reuse vision embeddings and language state between questions instead of recomputing them.
+The 10 s columns use 20 runs and 2,200 visual tokens. The 58 s columns use 5 runs and 12,760. Select the kernel with `--linear-attention fla` (default) or `reference`.
+
+The fast kernel is `flash-linear-attention`. Its first run compiles for about 25 seconds, then the result is cached on disk. Kernels differ by floating-point rounding, so greedy text can differ at exact ties. `causal-conv1d` is not installed because building it needs `nvcc`.
+
+Next, reuse vision embeddings between questions, then language state.
 
 Start with one NVIDIA GPU, then compare Apple Silicon and cloud GPUs once the workload is reproducible.

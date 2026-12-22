@@ -6,6 +6,7 @@ import statistics
 import subprocess
 import sys
 import time
+from importlib.metadata import version
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,7 +39,7 @@ def kernel_stats(fn):
         result = fn()
         torch.cuda.synchronize()
     kernels = [e for e in prof.events() if e.device_type.name == "CUDA"
-               and not e.name.startswith(("Memcpy", "Memset"))]
+               and not e.name.startswith(("Memcpy", "Memset", "Activity Buffer"))]
     top = {}
     for e in kernels:
         top[e.name[:70]] = top.get(e.name[:70], 0) + e.device_time_total / 1e3
@@ -94,6 +95,7 @@ def main():
     parser.add_argument("--fps", type=int, default=2)
     parser.add_argument("--reps", type=int, default=20)
     parser.add_argument("--max-new-tokens", type=int, default=64)
+    parser.add_argument("--linear-attention", choices=["fla", "reference"], default="fla")
     parser.add_argument("--out", type=Path, default=ROOT / "results")
     args = parser.parse_args()
 
@@ -102,7 +104,7 @@ def main():
                              args.fps, args.max_new_tokens)
 
     t0 = time.perf_counter()
-    engine = Engine()
+    engine = Engine(linear_attention=args.linear_attention)
     load_s = time.perf_counter() - t0
     warmup_ms = [ask().ttft_ms for _ in range(3)]
     torch.cuda.reset_peak_memory_stats()
@@ -121,7 +123,8 @@ def main():
         "gpu": torch.cuda.get_device_name(),
         "driver": sh("nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"),
         "python": sys.version.split()[0], "torch": torch.__version__,
-        "transformers": transformers.__version__,
+        "transformers": transformers.__version__, "triton": version("triton"),
+        "fla": version("flash-linear-attention"),
         "video_sha256": hashlib.sha256(args.video.read_bytes()).hexdigest(),
         "args": {k: str(v) for k, v in vars(args).items()},
         "load_s": load_s, "warmup_ttft_ms": warmup_ms, "peak": peak,

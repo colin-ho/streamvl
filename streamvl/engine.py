@@ -7,11 +7,25 @@ from dataclasses import dataclass, field
 
 import torch
 from transformers import AutoProcessor, Qwen3_5ForConditionalGeneration
+from transformers.models.qwen3_5 import modeling_qwen3_5
 
 from .video import load_window
 
 MODEL = "Qwen/Qwen3.5-4B"
 REVISION = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+
+
+# Transformers swaps in fla's Triton kernels when flash-linear-attention is
+# installed. Keep both versions so either can be selected and compared.
+_FAST = {name: getattr(modeling_qwen3_5, name)
+         for name in ("torch_chunk_gated_delta_rule", "torch_recurrent_gated_delta_rule")}
+KERNELS = {"fla": _FAST, "reference": {k: f.__wrapped__ for k, f in _FAST.items()}}
+
+
+def use_linear_attention(name):
+    """Select the linear-attention kernels for every engine in this process."""
+    for attr, fn in KERNELS[name].items():
+        setattr(modeling_qwen3_5, attr, fn)
 
 
 @dataclass
@@ -25,7 +39,8 @@ class Result:
 
 
 class Engine:
-    def __init__(self, attn="sdpa"):
+    def __init__(self, attn="sdpa", linear_attention="fla"):
+        use_linear_attention(linear_attention)
         self.processor = AutoProcessor.from_pretrained(MODEL, revision=REVISION)
         self.model = Qwen3_5ForConditionalGeneration.from_pretrained(
             MODEL, revision=REVISION, dtype=torch.bfloat16,
