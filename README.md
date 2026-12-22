@@ -111,8 +111,30 @@ With the last 300 s, past events score 68%: 92% when the event is inside the win
 
 Long history makes a plain "right now" question stale. Stating the time of the newest frames nearly removes that, for a few extra prompt tokens. Free-form answers, graded by hand, show the same pattern: 2 of 20 right with full history, 15 of 20 with the timestamp. With the last 10 s it is 15 and 19 of 20.
 
-This is one video and a small set, so treat differences of a few points as noise. Whether the timestamp affects questions about the past is not tested.
+This is one video and a small set, so treat differences of a few points as noise. The timestamp does not hurt questions about the past: 89% without it, 88% with it, over full history. `ask_memory` therefore adds it by default.
 
-Next, replay in real time, so questions and new frames compete for the GPU, and measure processing lag.
+### Real-time playback
+
+`replay` in `streamvl/live.py` releases each frame pair when a camera would have, while questions keep arriving. One worker shares the GPU, in arrival order. The policies differ when a pair arrives mid-answer: `finish` completes the answer first, `interleave` pauses it, adds the pair and resumes. The answer's private state is swapped out and back, so pausing changes neither the answer nor the memory (tested bit for bit).
+
+```sh
+uv run scripts/realtime.py data/kitchen.mp4                          # about 2 minutes
+uv run scripts/realtime.py path/to/16_17_360p.mp4 --history 10 1000  # about 4 minutes
+```
+
+One 45 s replay per column, 45 pairs and 9 questions each, alternating short and long:
+
+| | 10 s history, finish | 10 s, interleave | 1000 s, finish | 1000 s, interleave |
+|---|---|---|---|---|
+| First token from question arrival, p50 / max | 25 / 58 ms | 25 / 27 ms | 27 / 92 ms | 27 / 92 ms |
+| Pair captured to remembered, p50 / max | 35 / 1,052 ms | 35 / 61 ms | 70 / 3,397 ms | 70 / 86 ms |
+| Age of newest remembered frame, p50 / max | 0.58 / 2.05 s | 0.54 / 1.06 s | 0.78 / 4.39 s | 0.58 / 1.08 s |
+| Gap between tokens, p50 / max | 11 / 16 ms | 11 / 48 ms | 14 / 16 ms | 14 / 84 ms |
+| GPU worker busy | 15% | 15% | 40% | 40% |
+| Peak GPU memory allocated | 9.9 GB | 9.9 GB | 18.8 GB | 18.8 GB |
+
+Nothing was dropped. A pause and resume costs 0.7 ms at 1000 s. The newest frame is always up to about a second old, because a pair completes only once per second at 2 frames/s. Decoding runs ahead in its own thread and is not part of the lag.
+
+Next, adaptive sampling: spend fewer tokens on older or unchanging video and measure accuracy with the same questions.
 
 Start with one NVIDIA GPU, then compare Apple Silicon and cloud GPUs once the workload is reproducible.
