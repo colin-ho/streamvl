@@ -2,7 +2,7 @@ import av
 import numpy as np
 import pytest
 
-from streamvl.video import load_window
+from streamvl.video import load_window, stream_pairs
 
 
 @pytest.fixture(scope="module")
@@ -36,3 +36,10 @@ def test_rejects_split_pairs_and_missing_video(numbered_video):
         load_window(numbered_video, 0.5, 2.5)
     with pytest.raises(ValueError, match="ends before"):
         load_window(numbered_video, 4, 8)
+
+
+def test_stream_matches_windows(numbered_video):
+    pairs = dict(stream_pairs(numbered_video))
+    assert list(pairs) == list(range(6))
+    frames, _, _ = load_window(numbered_video, 2, 5)
+    assert np.array_equal(np.concatenate([pairs[i] for i in (2, 3, 4)]), frames)

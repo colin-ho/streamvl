@@ -11,7 +11,7 @@ pytestmark = pytest.mark.skipif(not torch.cuda.is_available() or not CLIP.exists
                                 reason="needs CUDA and data/kitchen.mp4")
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def engine():
     from streamvl.engine import Engine
     return Engine()
@@ -40,12 +40,13 @@ def test_matches_hugging_face_generate(engine, start, end, question):
     assert ours.token_ids == theirs[0, inputs["input_ids"].shape[1]:].tolist()
 
 
-def logits_along(engine, inputs, token_ids):
+def logits_along(engine, inputs, token_ids, vision=None):
     """Logits at each position while feeding a fixed continuation."""
     head, seen = engine.model.lm_head, []
     hook = head.register_forward_hook(lambda _m, _i, out: seen.append(out[0].float()))
     try:
-        cache, _ = engine.prefill(inputs, engine.encode_vision(inputs))
+        vision = engine.encode_vision(inputs) if vision is None else vision
+        cache, _ = engine.prefill(inputs, vision)
         for token in token_ids[:-1]:
             engine.step(torch.tensor(token, device="cuda"), cache)
     finally:

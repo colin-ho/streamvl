@@ -38,6 +38,15 @@ class Result:
     counts: dict
 
 
+@dataclass
+class Generation:
+    text: str
+    token_ids: list
+    first_token_at: float  # host clock
+    prefill_ms: float
+    step_ms: list
+
+
 class Engine:
     def __init__(self, attn="sdpa", linear_attention="fla"):
         use_linear_attention(linear_attention)
@@ -49,16 +58,18 @@ class Engine:
         self.stop_ids = {tokenizer.convert_tokens_to_ids(t)
                          for t in ("<|im_end|>", "<|endoftext|>")}
 
-    def preprocess(self, frames, indices, fps, question):
+    def prompt(self, question):
         messages = [{"role": "user", "content": [
             {"type": "video"}, {"type": "text", "text": question}]}]
-        prompt = self.processor.apply_chat_template(
+        return self.processor.apply_chat_template(
             messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+
+    def preprocess(self, frames, indices, fps, question):
         # Indices count from t=0 of the video, so prompt timestamps are absolute.
         metadata = {"fps": fps, "frames_indices": list(indices),
                     "total_num_frames": indices[-1] + 1}
         return self.processor(
-            text=[prompt], videos=[torch.from_numpy(frames)], video_metadata=[metadata],
+            text=[self.prompt(question)], videos=[torch.from_numpy(frames)], video_metadata=[metadata],
             do_sample_frames=False, do_resize=False, return_tensors="pt")
 
     def encode_vision(self, inputs):
@@ -89,15 +100,28 @@ class Engine:
         return self.model.lm_head(hidden[:, -1]).argmax(-1)
 
     @torch.inference_mode()
+    def generate(self, inputs, vision, max_new_tokens):
+        """Prefill, then pick the most likely token until a stop token."""
+        start, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+        start.record()
+        cache, token = self.prefill(inputs, vision)
+        end.record()
+        ids = [token.item()]  # .item() waits for the GPU
+        first = previous = time.perf_counter()
+        step_ms = []
+        while ids[-1] not in self.stop_ids and len(ids) < max_new_tokens:
+            token = self.step(token, cache)
+            ids.append(token.item())
+            now = time.perf_counter()
+            step_ms.append((now - previous) * 1e3)
+            previous = now
+        text = self.processor.tokenizer.decode(ids, skip_special_tokens=True).strip()
+        return Generation(text, ids, first, start.elapsed_time(end), step_ms)
+
+    @torch.inference_mode()
     def answer(self, path, question, start, end, fps=2, max_new_tokens=64):
         """Answer a question arriving at `end`, seeing only [start, end)."""
-        host, marks = [time.perf_counter()], []
-
-        def mark():
-            event = torch.cuda.Event(enable_timing=True)
-            event.record()
-            marks.append(event)
-
+        host = [time.perf_counter()]
         frames, indices, decoded = load_window(path, start, end, fps)
         host.append(time.perf_counter())
         inputs = self.preprocess(frames, indices, fps, question)
@@ -105,32 +129,22 @@ class Engine:
         inputs = inputs.to("cuda")
         torch.cuda.synchronize()
         host.append(time.perf_counter())
-        mark()
+        before, after = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+        before.record()
         vision = self.encode_vision(inputs)
-        mark()
-        cache, token = self.prefill(inputs, vision)
-        mark()
-        ids = [token.item()]  # .item() waits for the GPU
-        first = time.perf_counter()
-
-        step_ms, previous = [], first
-        while ids[-1] not in self.stop_ids and len(ids) < max_new_tokens:
-            token = self.step(token, cache)
-            ids.append(token.item())
-            now = time.perf_counter()
-            step_ms.append((now - previous) * 1e3)
-            previous = now
+        after.record()
+        gen = self.generate(inputs, vision, max_new_tokens)
 
         return Result(
-            text=self.processor.tokenizer.decode(ids, skip_special_tokens=True).strip(),
-            token_ids=ids, ttft_ms=(first - host[0]) * 1e3,
+            text=gen.text, token_ids=gen.token_ids,
+            ttft_ms=(gen.first_token_at - host[0]) * 1e3,
             stages_ms={"decode_video": (host[1] - host[0]) * 1e3,
                        "preprocess": (host[2] - host[1]) * 1e3,
                        "transfer": (host[3] - host[2]) * 1e3,
-                       "vision": marks[0].elapsed_time(marks[1]),
-                       "prefill": marks[1].elapsed_time(marks[2])},
-            step_ms=step_ms,
+                       "vision": before.elapsed_time(after),
+                       "prefill": gen.prefill_ms},
+            step_ms=gen.step_ms,
             counts={"frames": len(frames), "frames_decoded": decoded,
                     "vision_tokens": len(vision),
                     "prompt_tokens": inputs["input_ids"].shape[1],
-                    "new_tokens": len(ids)})
+                    "new_tokens": len(gen.token_ids)})
