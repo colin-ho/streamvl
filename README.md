@@ -66,6 +66,30 @@ uv run scripts/vision_cache.py data/kitchen.mp4 "What food was the person cuttin
 
 Ingest costs about 12 ms per second of video, 8 of them in the vision encoder, and stores 1.1 MB. It was measured unpaced, so queueing and processing lag are not covered yet. A pair encoded alone differs from the same pair in a batch only by rounding (0.2% relative error).
 
-Prefill is now nearly all of the cached time and still grows with history. Next, reuse language state between questions.
+Prefill is nearly all of the cached time and grows with the window. Language memory removes that.
+
+### Language memory
+
+`MemorySession` in `streamvl/memory.py` also runs each pair through the language model as it arrives. `ask_memory` continues from that state, then rolls it back. Full attention rolls back by dropping its newest entries. Linear attention overwrites a fixed-size state, so its 52 MB are copied before each question (0.15 ms) and restored after (0.13 ms).
+
+```sh
+uv run scripts/language_memory.py data/kitchen.mp4 "What is happening right now?"
+```
+
+Pass a longer video and `--history 10 58 300 600 1080` for the table below. That run takes about two minutes. p50 of 10 questions, 3 for the 300 s re-prefill:
+
+| History | Tokens | Re-prefill TTFT | Memory TTFT | Each new token | Ingest per video second |
+|---|---|---|---|---|---|
+| 10 s | 2,284 | 121 ms | 18 ms | 11.0 ms | 30 ms |
+| 58 s | 13,276 | 797 ms | 18 ms | 10.9 ms | 33 ms |
+| 300 s | 68,894 | 5,250 ms | 19 ms | 11.3 ms | 41 ms |
+| 600 s | 137,894 | not run | 20 ms | 12.3 ms | 53 ms |
+| 1080 s | 248,374 | not run | 24 ms | 14.5 ms | 72 ms |
+
+Both changes in `streamvl/attention.py` were needed to get there. At 600 s, TTFT was 129 ms with stock Transformers, 103 ms after preallocating the key/value buffer, and 20 ms after switching to the Flash kernel. Stock ran out of the 32 GB of GPU memory before 1080 s.
+
+Limits: memory always covers everything since it started, because old frames cannot be removed from linear-attention state. The context fills after about 19 minutes. `restart(start)` then rebuilds from cached vision embeddings. Ingest is still measured unpaced, and accuracy is not measured yet.
+
+Next, script timestamped questions with known answers and measure accuracy against history length.
 
 Start with one NVIDIA GPU, then compare Apple Silicon and cloud GPUs once the workload is reproducible.

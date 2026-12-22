@@ -62,19 +62,20 @@ class VideoSession:
     def cache_bytes(self):
         return sum(p.nbytes for p in self.pairs.values())
 
+    def pair_text(self, pair):
+        """Prompt text for one pair: its timestamp, then a slot per visual token."""
+        merge = self.engine.model.config.vision_config.spatial_merge_size
+        # A pair is stamped with the mean time of its two frames.
+        seconds = (pair * PAIR + (pair * PAIR + PAIR - 1)) / 2 / self.fps
+        return (f"<{seconds:.1f} seconds><|vision_start|>"
+                + "<|video_pad|>" * (self.grid[0] * self.grid[1] // merge**2) + "<|vision_end|>")
+
     def build_inputs(self, question, wanted):
         """The prompt the processor would build, without needing any pixels."""
-        merge = self.engine.model.config.vision_config.spatial_merge_size
-        per_pair = self.grid[0] * self.grid[1] // merge**2
-        text = self._head
-        for pair in wanted:
-            # A pair is stamped with the mean time of its two frames.
-            seconds = (pair * PAIR + (pair * PAIR + PAIR - 1)) / 2 / self.fps
-            text += (f"<{seconds:.1f} seconds><|vision_start|>"
-                     + "<|video_pad|>" * per_pair + "<|vision_end|>")
+        text = self._head + "".join(self.pair_text(p) for p in wanted)
         ids = torch.tensor([self._encode_text(text + self._middle + question + self._tail)])
         is_video = ids == self.engine.model.config.video_token_id
-        if is_video.sum() != per_pair * len(wanted):
+        if is_video.sum() != sum(len(self.pairs[p]) for p in wanted):
             raise ValueError("question must not contain video placeholder tokens")
         inputs = {"input_ids": ids, "attention_mask": torch.ones_like(ids),
                   "mm_token_type_ids": is_video.int() * VISION_TOKEN_TYPE,

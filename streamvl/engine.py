@@ -9,6 +9,7 @@ import torch
 from transformers import AutoProcessor, Qwen3_5ForConditionalGeneration
 from transformers.models.qwen3_5 import modeling_qwen3_5
 
+from .attention import LONG_HISTORY
 from .video import load_window
 
 MODEL = "Qwen/Qwen3.5-4B"
@@ -54,6 +55,8 @@ class Engine:
         self.model = Qwen3_5ForConditionalGeneration.from_pretrained(
             MODEL, revision=REVISION, dtype=torch.bfloat16,
             attn_implementation=attn, device_map="cuda").eval().requires_grad_(False)
+        if attn == "sdpa":
+            self.model.model.language_model.config._attn_implementation = LONG_HISTORY
         tokenizer = self.processor.tokenizer
         self.stop_ids = {tokenizer.convert_tokens_to_ids(t)
                          for t in ("<|im_end|>", "<|endoftext|>")}
@@ -99,18 +102,28 @@ class Engine:
     def _pick(self, hidden):
         return self.model.lm_head(hidden[:, -1]).argmax(-1)
 
-    @torch.inference_mode()
     def generate(self, inputs, vision, max_new_tokens):
-        """Prefill, then pick the most likely token until a stop token."""
+        """Prefill a whole prompt, then decode."""
+        cache = None
+
+        def prefill():
+            nonlocal cache
+            cache, token = self.prefill(inputs, vision)
+            return token
+        return self.decode(prefill, lambda token: self.step(token, cache), max_new_tokens)
+
+    @torch.inference_mode()
+    def decode(self, prefill, step, max_new_tokens):
+        """Time `prefill`, then pick the most likely token until a stop token."""
         start, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
         start.record()
-        cache, token = self.prefill(inputs, vision)
+        token = prefill()
         end.record()
         ids = [token.item()]  # .item() waits for the GPU
         first = previous = time.perf_counter()
         step_ms = []
         while ids[-1] not in self.stop_ids and len(ids) < max_new_tokens:
-            token = self.step(token, cache)
+            token = step(token)
             ids.append(token.item())
             now = time.perf_counter()
             step_ms.append((now - previous) * 1e3)
