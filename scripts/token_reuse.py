@@ -26,7 +26,7 @@ import torch.nn.functional as F
 
 THRESHOLDS = (.99, .95, .90, .80)
 SEEDS = (0, 1, 2)
-BASELINE, OFF, FIRST = "baseline", "reuse off", "first group only"
+OFF, FIRST = "reuse off", "first group only"
 cosine_name = "cosine {:.2f}".format
 random_name = "random {:.2f} seed {}".format
 
@@ -98,16 +98,16 @@ def errors(rebuilt, fresh):
 # ---- evaluation
 
 def plan(fresh, video):
-    """Every distinct stream for one video: name -> (rebuilt, masks)."""
-    streams = {OFF: rebuild(fresh, by_cosine(float("inf")))}
+    """Every distinct stream for one video, built one at a time: (name, rebuilt, masks)."""
+    yield OFF, *rebuild(fresh, by_cosine(float("inf")))
     for threshold in THRESHOLDS:
-        streams[cosine_name(threshold)] = rebuild(fresh, by_cosine(threshold))
-        counts = streams[cosine_name(threshold)][1].sum(1).tolist()
+        rebuilt, masks = rebuild(fresh, by_cosine(threshold))
+        counts = masks.sum(1).tolist()
+        yield cosine_name(threshold), rebuilt, masks
         for seed in SEEDS:
-            streams[random_name(threshold, seed)] = rebuild(
+            yield random_name(threshold, seed), *rebuild(
                 fresh, by_chance(counts, seed, video, threshold))
-    streams[FIRST] = rebuild(fresh, always)
-    return streams
+    yield FIRST, *rebuild(fresh, always)
 
 
 def evaluate(items, output, note):
@@ -132,9 +132,7 @@ def evaluate(items, output, note):
         encoder = MemorySession(engine, fps=2, max_pairs=1)
         total = pairs(qs[-1]["time"], 2)
         fresh = torch.stack([encoder._encode_pair(frames[2*n:2*n+2])[0] for n in range(total)])
-        streams, lines = plan(fresh, video), []
-        if not torch.equal(streams[OFF][0], fresh):
-            raise AssertionError("turning reuse off must return the encoder's own output")
+        lines = []
 
         def answer(name, stream, checks):
             """Ingest pair by pair exactly as MemorySession.add_pair does, minus the encoder."""
@@ -157,7 +155,10 @@ def evaluate(items, output, note):
                 answers.append(row)
             return answers
 
-        for name, (rebuilt, masks) in streams.items():
+        for name, rebuilt, masks in plan(fresh, video):
+            if name == OFF and not torch.equal(rebuilt, fresh):
+                raise AssertionError("turning reuse off must return the encoder's own output")
+            torch.cuda.empty_cache()  # two shards share one GPU
             ages, sent = token_ages(masks), sent_bytes(masks, fresh.shape[2])
             relative, cos = errors(rebuilt, fresh)
             checks = lambda n: dict(
