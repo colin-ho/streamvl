@@ -1,0 +1,40 @@
+"""Needs CUDA, the model weights and data/kitchen.mp4."""
+from pathlib import Path
+
+import pytest
+import torch
+
+from streamvl.video import load_window
+
+CLIP = Path(__file__).parent.parent / "data" / "kitchen.mp4"
+pytestmark = pytest.mark.skipif(not torch.cuda.is_available() or not CLIP.exists(),
+                                reason="needs CUDA and data/kitchen.mp4")
+
+
+@pytest.fixture(scope="module")
+def engine():
+    from streamvl.engine import Engine
+    return Engine()
+
+
+def test_token_count_and_timestamps(engine):
+    frames, indices, _ = load_window(CLIP, 28, 38)
+    inputs = engine.preprocess(frames, indices, 2, "What is happening?")
+    assert inputs["video_grid_thw"].tolist() == [[10, 22, 40]]
+    video_id = engine.model.config.video_token_id
+    assert (inputs["input_ids"] == video_id).sum() == 2200
+    prompt = engine.processor.tokenizer.decode(inputs["input_ids"][0])
+    assert "<28.2 seconds>" in prompt and "<37.2 seconds>" in prompt
+
+
+@pytest.mark.parametrize("start,end,question", [
+    (28, 38, "Describe what the person is doing in detail."),
+    (42, 50, "What objects are visible?"),
+])
+def test_matches_hugging_face_generate(engine, start, end, question):
+    ours = engine.answer(CLIP, question, start, end, max_new_tokens=48)
+    frames, indices, _ = load_window(CLIP, start, end)
+    inputs = engine.preprocess(frames, indices, 2, question).to("cuda")
+    theirs = engine.model.generate(**inputs, max_new_tokens=48, do_sample=False,
+                                   eos_token_id=sorted(engine.stop_ids))
+    assert ours.token_ids == theirs[0, inputs["input_ids"].shape[1]:].tolist()
