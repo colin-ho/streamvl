@@ -62,12 +62,14 @@ class VideoSession:
     def cache_bytes(self):
         return sum(p.nbytes for p in self.pairs.values())
 
+    def stamp(self, pair):
+        """A pair's timestamp as the prompt writes it: the mean time of its two frames."""
+        return f"<{(pair * PAIR + (pair * PAIR + PAIR - 1)) / 2 / self.fps:.1f} seconds>"
+
     def pair_text(self, pair):
         """Prompt text for one pair: its timestamp, then a slot per visual token."""
         merge = self.engine.model.config.vision_config.spatial_merge_size
-        # A pair is stamped with the mean time of its two frames.
-        seconds = (pair * PAIR + (pair * PAIR + PAIR - 1)) / 2 / self.fps
-        return (f"<{seconds:.1f} seconds><|vision_start|>"
+        return (f"{self.stamp(pair)}<|vision_start|>"
                 + "<|video_pad|>" * (self.grid[0] * self.grid[1] // merge**2) + "<|vision_end|>")
 
     def build_inputs(self, question, wanted):

@@ -43,9 +43,10 @@ def rotations(item):
 
 
 def phrasings(item):
-    if item["kind"] == "past":
-        return [("plain", item["question"])]
     stamp = item["time"] - 1 + .25  # mean time of the last pair's two frames, at 2 fps
+    if item["kind"] == "past":
+        return [("plain", item["question"]),
+                ("clock", f"It is now <{stamp:.1f} seconds>. {item['question']}")]
     return [(name, text.format(t=stamp)) for name, text in NOW.items()]
 
 
@@ -115,9 +116,11 @@ def report(rows, windows):
     for name in NOW:
         line(f"now, {name}", [r for r in now if r["phrasing"] == name])
     past = [r for r in rows if r["kind"] == "past"]
-    line("past", past)
-    line("  answer in view", [r for r in past if r["in_view"]])
-    line("  answer out of view", [r for r in past if not r["in_view"]])
+    for name in ("plain", "clock"):
+        subset = [r for r in past if r["phrasing"] == name]
+        line(f"past, {name}", subset)
+        line("  answer in view", [r for r in subset if r["in_view"]])
+        line("  answer out of view", [r for r in subset if not r["in_view"]])
 
 
 @torch.inference_mode()
@@ -149,7 +152,7 @@ def main():
                 if item["kind"] == "now" and window != "none" and name in ("plain", "clock"):
                     free.append({"time": now, "window": window, "phrasing": name,
                                  "answer": item["answer"],
-                                 "said": session.ask_memory(question + SHORT, 32).text})
+                                 "said": session.ask_memory(question + SHORT, 32, clock=False).text})
 
     for index, frames in stream_pairs(args.video, end=times[-1]):
         session.add_pair(index, frames)

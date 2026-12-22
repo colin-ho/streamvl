@@ -44,19 +44,30 @@ class LanguageState:
         linear = [l for l in self.cache.layers if hasattr(l, "recurrent_states")]
         return linear, [l for l in self.cache.layers if not hasattr(l, "recurrent_states")]
 
-    def save(self):
+    def save(self, base=None):
+        """Copy what `restore` needs to return here.
+
+        Tokens before `base` must still be in place at restore time. By default
+        that is all of them. A lower `base` also copies the attention entries
+        after it, so another branch may overwrite them in the meantime.
+        """
+        linear, full = self._split_layers()
+        base = self.length if base is None else base
         return (self.length, self.next_position,
-                [(l.recurrent_states[0].clone(), l.conv_states[0].clone())
-                 for l in self._split_layers()[0]])
+                [(l.recurrent_states[0].clone(), l.conv_states[0].clone()) for l in linear],
+                base, [(l.keys[..., base:, :].clone(), l.values[..., base:, :].clone())
+                       for l in full])
 
     def restore(self, saved):
         linear, full = self._split_layers()
-        self.length, self.next_position, linear_saved = saved
+        self.length, self.next_position, linear_saved, base, tails = saved
         for layer, (recurrent, conv) in zip(linear, linear_saved, strict=True):
             layer.recurrent_states[0].copy_(recurrent)
             layer.conv_states[0].copy_(conv)
-        for layer in full:
-            layer.truncate(self.length)
+        for layer, (keys, values) in zip(full, tails, strict=True):
+            layer.truncate(base)
+            if self.length > base:
+                layer.update(keys, values)
 
     def tensors(self):
         linear, full = self._split_layers()
@@ -123,13 +134,17 @@ class MemorySession(VideoSession):
             raise ValueError("question must not contain video placeholder tokens")
         return torch.tensor([ids], device="cuda")
 
+    def with_clock(self, question):
+        """Say when "now" is. Without this, long memories give stale answers."""
+        return f"It is now {self.stamp(self.newest)}. {question}"
+
     @torch.inference_mode()
-    def ask_memory(self, question, max_new_tokens=64):
+    def ask_memory(self, question, max_new_tokens=64, clock=True):
         """Answer from everything remembered, leaving the memory unchanged."""
         if self.state.length == 0:
             raise KeyError("no video remembered yet")
         t0 = time.perf_counter()
-        ids = self.question_ids(question)
+        ids = self.question_ids(self.with_clock(question) if clock else question)
         if self.state.length + ids.shape[1] + max_new_tokens > self.max_tokens:
             raise RuntimeError("language memory is full; call restart()")
         history, pick = self.state.length, self.engine._pick
@@ -147,3 +162,55 @@ class MemorySession(VideoSession):
             step_ms=gen.step_ms,
             counts={"history_tokens": history, "prompt_tokens": ids.shape[1],
                     "new_tokens": len(gen.token_ids)})
+
+
+class Answer:
+    """An answer produced one token at a time that can step aside for new frames.
+
+    The video memory and the answer are two branches sharing one prefix: the
+    history when the question was asked. Only one can be loaded at a time.
+    `pause` swaps in the memory, so pairs can be added, and `resume` swaps the
+    answer back. The answer never sees pairs added while it was paused.
+    """
+
+    @torch.inference_mode()
+    def __init__(self, session, question, max_new_tokens=64, clock=True):
+        if session.state.length == 0:
+            raise KeyError("no video remembered yet")
+        self.session, self.state = session, session.state
+        self.max_new_tokens, self.token_ids, self.done = max_new_tokens, [], False
+        self._ids = session.question_ids(session.with_clock(question) if clock else question)
+        if self.state.length + self._ids.shape[1] + max_new_tokens > session.max_tokens:
+            raise RuntimeError("language memory is full; call restart()")
+        self._base = self.state.length
+        self._memory, self._answer = self.state.save(), None  # whichever is not loaded
+
+    @torch.inference_mode()
+    def step(self):
+        """Generate one token. When the answer ends, the memory is loaded again."""
+        if self.done or self._memory is None:
+            raise RuntimeError("answer is finished or paused")
+        engine = self.session.engine
+        token = engine._pick(self.session.extend_text(self._ids))
+        self._ids = token.view(1, 1)
+        self.token_ids.append(token.item())
+        if token.item() in engine.stop_ids or len(self.token_ids) == self.max_new_tokens:
+            self.done = True
+            self.state.restore(self._memory)
+
+    @torch.inference_mode()
+    def pause(self):
+        self._answer = self.state.save(self._base)
+        self.state.restore(self._memory)
+        self._memory = None
+
+    @torch.inference_mode()
+    def resume(self):
+        self._memory = self.state.save(self._base)
+        self.state.restore(self._answer)
+        self._answer = None
+
+    @property
+    def text(self):
+        return self.session.engine.processor.tokenizer.decode(
+            self.token_ids, skip_special_tokens=True).strip()

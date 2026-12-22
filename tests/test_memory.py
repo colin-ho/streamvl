@@ -90,3 +90,25 @@ def test_limits(engine):  # noqa: F811
         s.ask_memory(QUESTION)
     with pytest.raises(KeyError):
         s.restart(50)
+
+
+@torch.inference_mode()
+def test_pausing_changes_neither_answer_nor_memory(engine):  # noqa: F811
+    """Bit-exact: frames arriving mid-answer behave as if the two were separate."""
+    from streamvl.memory import Answer
+    quiet, live = fill(engine, 9), fill(engine, 4)
+    expected = live.ask_memory(QUESTION, max_new_tokens=24).token_ids
+    arriving = stream_pairs(CLIP, start=4, end=9)
+    answer = Answer(live, QUESTION, max_new_tokens=24)
+    while not answer.done:
+        answer.step()
+        if len(answer.token_ids) in (1, 5, 6, 15) and not answer.done:
+            answer.pause()
+            live.add_pair(*next(arriving))
+            answer.resume()
+    assert answer.token_ids == expected
+    for pair in arriving:
+        live.add_pair(*pair)
+    assert quiet.state.length == live.state.length
+    for a, b in zip(sum(quiet.state.tensors(), []), sum(live.state.tensors(), []), strict=True):
+        assert torch.equal(a, b)
