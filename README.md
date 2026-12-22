@@ -142,3 +142,7 @@ Start with one NVIDIA GPU, then compare Apple Silicon and cloud GPUs once the wo
 ### Frame rate on StreamingBench
 
 On 110 development questions over 40 videos, accuracy was 69% at 0.25 fps, 82% at 0.5, 85.5% at 2 and 84.5% at 8, against 51% with no video. Ingest cost ranged from 0.4% to 16% of real time. See [STREAMINGBENCH.md](STREAMINGBENCH.md) for tasks, costs and limitations.
+
+### Query-time refresh
+
+On 1,151 new questions over 398 videos, adding one fresh pair when a question arrives raised 0.5 fps from 67.5% to 74.4%, against 77.3% for 2 fps at 4 times the visual tokens. It adds about 29 ms to the first token. See [REFRESH.md](REFRESH.md).

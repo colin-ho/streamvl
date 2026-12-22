@@ -55,9 +55,47 @@ Refresh minus 0.5 fps is +2.5 points (0.0 to +5.5); minus 2 fps it is -0.9 (-2.5
 
 A refresh takes 28 ms: 8.0 vision, 18.8 language, about 1 for the rest, plus 0.15 to roll back after the answer. It adds 230 temporary tokens. Per second of video, 0.5 fps saves 23 ms of ingest, so refresh uses less total compute unless questions arrive more than about once every 1.2 s.
 
-## Planned run on new footage
+## Result on new footage, 2026-12-22
 
-Calibrated on the run above (6.3 min): about 75 min for OVO-Bench and 25 for StreamingBench 101-150, one pass each. Downloading 27.9 GB takes about 10 min at the 54 MB/s measured. `scripts/fetch_videos.py` reads only the selected files out of the archives (54.7 GB in full).
+1,151 questions on 398 videos not used before, one pass, harness `2a28c90`. Compact per-question rows are in `evals/refresh-sb101.jsonl` and `evals/refresh-ovo.jsonl`.
+
+| Planned test | Difference, 95% interval over videos | Verdict |
+|---|---|---|
+| 1. Refresh - 0.5 fps, OVO current-scene (583) | **+9.6 (+7.4 to +12.0)** | Generalizes |
+| 1b. Same, StreamingBench 101-150 current (165) | +4.8 (+2.3 to +7.5) | Agrees |
+| 2. Refresh - 0.5 fps, OVO recall (370) | +4.2 (+2.1 to +6.4) | No harm found |
+| 3. Refresh - 2 fps, all new (1,151) | -2.9 (-4.3 to -1.6) | **Not a substitute**: lower bound is under -2 |
+
+| Accuracy | No video | 0.5 fps | 0.5 fps+refresh | 2 fps |
+|---|---|---|---|---|
+| OVO-Bench (953) | 38.0% | 63.3% | 70.8% | 74.1% |
+| OVO current / recall | 35.1 / 42.5% | 65.3 / 60.2% | 74.9 / 64.4% | 77.9 / 68.2% |
+| StreamingBench 101-150 (198) | 58.0% | 87.5% | 91.7% | 92.8% |
+| Both (1,151) | 41.4% | 67.5% | 74.4% | 77.3% |
+
+Refresh recovers 6.9 of the 9.9 points between 0.5 and 2 fps, about 70%. It helped 194 questions, hurt 52 and left 905 alone.
+
+Exploratory, by OVO task (refresh - 0.5 fps): text +14.6, action +12.5, spatial +10.9, object +10.6, attribute +4.7, episodic memory +4.5, action sequence +3.5 (-0.1 to +7.3), future prediction +0.9 (-2.9 to +4.2). The gain is larger when the newest 0.5 fps sample is over 2 s old (+10.0 to +12.6) than under 1 s (+3.0).
+
+| Cost, OVO run | 0.5 fps | 0.5 fps+refresh | 2 fps |
+|---|---|---|---|
+| Time to first token, median / p95 | 19.3 / 19.9 ms | 48.2 / 53.9 ms | 19.5 / 21.8 ms |
+| Response complete, median / p95 | 89 / 192 ms | 118 / 219 ms | 89 / 195 ms |
+| Ingest per video second | 7.3 ms | 7.3 ms | 35.4 ms |
+| Visual tokens per video second | 55 | 55 | 220 |
+| KV growth per video minute | 113 MB | 113 MB | 451 MB |
+| Largest KV cache | 1.88 GB | 1.88 GB | 7.51 GB |
+
+A refresh adds about 29 ms and 230 temporary tokens per question. 2 fps adds 28 ms per second of video, so refresh does less total work unless questions arrive more than about once a second.
+
+## Limits of this result
+
+- Refresh adds newer frames and one more pair together. The sample-age trend favours freshness, but this does not separate them.
+- 91 OVO questions are on scans stored at 1 frame/s. Refresh gained 2.1 points there (-0.3 to +5.2), against 8.1 (+6.3 to +9.9) on the rest.
+- No-video accuracy is well above chance, so many questions are partly guessable.
+- StreamingBench timings overlapped light CPU work on the same machine. Use the OVO timings.
+- One pass, one model, one resolution, multiple choice only. Many OVO tasks and all files over 500 MB are not covered. Answer keys were not audited beyond the exclusion rules above.
+- Held-out splits remain unscored.
 
 ## Reproduce
 
@@ -71,7 +109,7 @@ python3 scripts/refresh_eval.py --summarize results/refresh-sb101.jsonl results/
 
 Runs append one video at a time and resume where they stopped. OVO-Bench is CC BY-NC-SA 4.0, so its videos and question text stay out of this repo.
 
-## Known limits before running
+## Limits noted before running
 
 - Neither benchmark labels how long an event stays visible, so short-lived events are only covered indirectly, by sample age and by the action and counting tasks.
 - OVO-Bench's repetition, step and wait-for-evidence tasks need different scoring and are not used. Its hallucination task is left out because its key is always "Unable to answer".
