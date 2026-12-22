@@ -249,6 +249,8 @@ def main():
     p.add_argument("--out", type=Path, default=ROOT / "results/token-reuse.jsonl",
                    help="appended to, one video at a time; rerun to resume")
     p.add_argument("--limit", type=int, help="only the first N videos")
+    p.add_argument("--shard", type=int, nargs=2, default=(0, 1), metavar=("I", "N"),
+                   help="only every Nth video, starting at I; give each shard its own --out")
     p.add_argument("--validate", type=Path, metavar="BASELINE", help="only compare with recorded rows")
     p.add_argument("--overhead", type=Path, metavar="JSON", help="only time the policy")
     a = p.parse_args()
@@ -259,9 +261,8 @@ def main():
         return print(a.overhead.read_text())
     from scripts.questions import questions
     items = questions("sb201")  # the only set allowed until the pilot is reviewed
-    if a.limit:
-        keep = sorted({q["video"] for q in items})[:a.limit]
-        items = [q for q in items if q["video"] in keep]
+    keep = sorted({q["video"] for q in items})[:a.limit][a.shard[0]::a.shard[1]]
+    items = [q for q in items if q["video"] in keep]
     note = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True,
                           cwd=ROOT).stdout.strip()
     evaluate(items, a.out, note)
