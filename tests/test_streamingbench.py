@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.streamingbench import RATES, pairs, seconds
+from scripts.streamingbench import RATES, interval, pairs, seconds
 
 
 class TestSampling(unittest.TestCase):
@@ -22,3 +22,13 @@ class TestSampling(unittest.TestCase):
                 self.assertGreater(count, 0)
                 self.assertLess((2 * count - 1) / rate, time)
                 self.assertGreaterEqual((2 * count + 1) / rate, time)
+
+    def test_slower_rates_are_subsets_of_the_fastest_grid(self):
+        for rate in RATES:
+            stride = int(max(RATES) / rate)
+            self.assertEqual(stride * rate, max(RATES))
+            self.assertEqual(5 / rate, 5 * stride / max(RATES))
+
+    def test_interval_resamples_videos_not_questions(self):
+        low, high = interval({1: [1] * 50, 2: [0] * 50})
+        self.assertEqual((low, high), (0, 1))
