@@ -1,0 +1,29 @@
+[project]
+name = "streamvl"
+version = "0.1.0"
+description = "Streaming video understanding with a frozen Qwen3.5-4B"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "accelerate",
+    "av",
+    "numpy",
+    "pillow",
+    "torch==2.11.0",
+    "torchvision",
+    "transformers==5.17.0",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
