@@ -1,7 +1,7 @@
 """Multiple-choice accuracy by how much history the model sees.
 
-A question at time T sees only [T - window, T). Each is asked four times with
-the options rotated, so a preference for one letter cannot help, and scored by
+A question at time T sees only [T - window, T). Each is asked once per
+option, with the options rotated, so a preference for one letter cannot help, and scored by
 the most likely letter. "none" shows no video, to expose guessable questions.
 Runs unpaced: this measures answers, not speed.
 """
@@ -23,7 +23,7 @@ from streamvl.engine import REVISION, Engine
 from streamvl.memory import LanguageState, MemorySession
 from streamvl.video import stream_pairs
 
-LETTERS = "ABCD"
+LETTERS = "ABCDE"
 SHORT = " Answer in one short sentence."
 # Ways to ask about the present. {t} is the stamp of the newest frame pair.
 NOW = {"plain": "What is the person doing right now?",
@@ -36,7 +36,7 @@ NOW = {"plain": "What is the person doing right now?",
 def rotations(item):
     """Yield (prompt options text, index of the correct letter)."""
     options = [item["answer"], *item["wrong"]]
-    for shift in range(4):
+    for shift in range(len(options)):
         order = options[shift:] + options[:shift]
         lines = "\n".join(f"{l}. {o}" for l, o in zip(LETTERS, order))
         yield f"\n{lines}\nAnswer with the letter only.", order.index(item["answer"]), order
@@ -58,17 +58,17 @@ class Scorer:
         assert all(len(i) == 1 for i in ids)
         self.letters, self.encode = torch.tensor([i[0] for i in ids], device="cuda"), encode
 
-    def _pick(self, session, ids):
+    def _logits(self, session, ids, count):
         saved = session.state.save() if session.state.length else None
         hidden = session.extend_text(ids)[:, -1]
-        choice = self.engine.model.lm_head(hidden)[0, self.letters].float().argmax().item()
+        logits = self.engine.model.lm_head(hidden)[0, self.letters[:count]].float().tolist()
         if saved:
             session.state.restore(saved)
-        return choice
+        return logits
 
     def ask(self, session, item, question, blind=False):
-        """The four chosen options, and the share that were correct."""
-        chosen, right = [], 0
+        """The option chosen in each rotation, and the share that were correct."""
+        chosen, right, all_logits = [], 0, []
         for options, answer, order in rotations(item):
             if blind:
                 session.state = LanguageState(self.engine)
@@ -78,10 +78,12 @@ class Scorer:
                 ids = torch.tensor([self.encode(text)], device="cuda")
             else:
                 ids = session.question_ids(question + options)
-            choice = self._pick(session, ids)
+            logits = self._logits(session, ids, len(order))
+            all_logits.append(logits)
+            choice = logits.index(max(logits))
             chosen.append(order[choice])
             right += choice == answer
-        return {"score": right / 4, "chosen": chosen}
+        return {"score": right / len(chosen), "chosen": chosen, "letter_logits": all_logits}
 
 
 def interval(scores_by_group, draws=4000):

@@ -112,3 +112,45 @@ def test_pausing_changes_neither_answer_nor_memory(engine):  # noqa: F811
     assert quiet.state.length == live.state.length
     for a, b in zip(sum(quiet.state.tensors(), []), sum(live.state.tensors(), []), strict=True):
         assert torch.equal(a, b)
+
+
+def assert_same_state(a, b):
+    assert (a.state.length, a.state.next_position) == (b.state.length, b.state.next_position)
+    for x, y in zip(sum(a.state.tensors(), []), sum(b.state.tensors(), []), strict=True):
+        assert torch.equal(x, y)
+
+
+@torch.inference_mode()
+def test_refresh_is_an_ordinary_pair_that_gets_undone(engine):  # noqa: F811
+    """Bit-exact, both inside the refresh and after it, then as the stream goes on."""
+    quiet, live, ahead = fill(engine, 4), fill(engine, 4), fill(engine, 5)
+    index, frames = next(stream_pairs(CLIP, start=4, end=5))
+    with live.refreshed((4.0, 4.5), frames, now=5) as timings:
+        assert live.latest_stamp == ahead.latest_stamp
+        assert_same_state(live, ahead)
+        expected = ahead.ask_memory(QUESTION, max_new_tokens=16).token_ids
+        assert live.ask_memory(QUESTION, max_new_tokens=16).token_ids == expected
+        assert_same_state(live, ahead)
+    assert {"save", "vision", "language", "restore"} <= set(timings)
+    assert_same_state(live, quiet)
+    assert live.newest == quiet.newest and list(live.pairs) == list(quiet.pairs)
+    live.add_pair(index, frames)
+    assert_same_state(live, ahead)
+
+
+@torch.inference_mode()
+def test_refresh_refuses_bad_times_and_survives_errors(engine):  # noqa: F811
+    quiet, s = fill(engine, 4), fill(engine, 4)  # newest remembered sample is at 3.5 s
+    _, frames = next(stream_pairs(CLIP, start=4, end=5))
+    for times, now in (((4.0, 4.5), 4.5), ((4.5, 5.0), 4.8), ((3.0, 4.0), 5), ((4.5, 4.0), 5)):
+        with pytest.raises(ValueError):
+            with s.refreshed(times, frames, now):
+                pass
+    with pytest.raises(RuntimeError, match="during a refresh"):
+        with s.refreshed((4.0, 4.5), frames, now=5):
+            s.add_pair(4, frames)
+    with pytest.raises(RuntimeError, match="full"):
+        s.max_tokens = s.state.length + 10
+        with s.refreshed((4.0, 4.5), frames, now=5):
+            pass
+    assert_same_state(s, quiet)

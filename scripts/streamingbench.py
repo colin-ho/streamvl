@@ -27,7 +27,7 @@ def pairs(at, fps):
     return math.ceil(at * fps) // 2
 
 
-def load(path, split, first=201):
+def load(path, split, first=201, last=240):
     if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("CSV changed. Verify the release and schema before changing DIGEST.")
     groups = defaultdict(list)
@@ -35,7 +35,7 @@ def load(path, split, first=201):
         for row in csv.DictReader(f):
             vid = int(row['question_id'].rsplit('_', 2)[1])
             t = seconds(row['time_stamp'])
-            if not first <= vid < first + 50 or not 4 < t <= 240:
+            if not first <= vid < first + 50 or not 4 < t <= last:
                 continue
             if split != 'all' and (vid % 5 == 0) != (split == 'heldout'):
                 continue

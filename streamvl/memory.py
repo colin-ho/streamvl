@@ -9,6 +9,7 @@ dropping the newest entries is enough. Linear attention folds every token into o
 fixed-size state in place, which cannot be undone, so it has to be copied first.
 """
 import time
+from contextlib import contextmanager
 
 import torch
 from transformers import DynamicCache
@@ -16,6 +17,7 @@ from transformers import DynamicCache
 from .attention import GrowingLayer
 from .engine import Result
 from .session import VISION_TOKEN_TYPE, VideoSession
+from .video import PAIR
 
 
 class LanguageState:
@@ -87,9 +89,11 @@ class MemorySession(VideoSession):
         super().__init__(engine, fps, max_pairs)
         self.max_tokens = engine.model.config.text_config.max_position_embeddings
         self.state, self.memory_start = LanguageState(engine), None
+        self._fresh = None  # stamp of a temporary pair, only inside `refreshed`
 
     @torch.inference_mode()
     def add_pair(self, index, frames):
+        self._require_persistent()
         timings = super().add_pair(index, frames)
         t0 = time.perf_counter()
         self._remember([index])
@@ -99,6 +103,7 @@ class MemorySession(VideoSession):
     @torch.inference_mode()
     def restart(self, start):
         """Forget everything before `start` seconds, using cached embeddings."""
+        self._require_persistent()
         kept = [p for p in self.pairs if p >= start * self.fps / 2]
         if not kept:
             raise KeyError(f"no cached pairs at or after {start} s")
@@ -106,9 +111,14 @@ class MemorySession(VideoSession):
         self._remember(kept)
 
     def _remember(self, wanted):
-        text = "".join(self.pair_text(p) for p in wanted)
         if self.state.length == 0:
-            text, self.memory_start = self._head + text, wanted[0]
+            self.memory_start = wanted[0]
+        self._append([self.stamp(p) for p in wanted], [self.pairs[p] for p in wanted])
+
+    def _append(self, stamps, embeddings):
+        text = "".join(self.pair_text(s) for s in stamps)
+        if self.state.length == 0:
+            text = self._head + text
         ids = torch.tensor([self._encode_text(text)])
         if self.state.length + ids.shape[1] > self.max_tokens:
             raise RuntimeError("language memory is full; call restart()")
@@ -116,11 +126,61 @@ class MemorySession(VideoSession):
         is_video = ids == self.engine.model.config.video_token_id
         # Positions depend only on the layout, so work them out on the CPU.
         positions, delta = core.get_rope_index(
-            ids, video_grid_thw=torch.tensor([[len(wanted), *self.grid]]),
+            ids, video_grid_thw=torch.tensor([[len(stamps), *self.grid]]),
             mm_token_type_ids=is_video.int() * VISION_TOKEN_TYPE)
         embeds = core.get_input_embeddings()(ids.to("cuda"))
-        embeds[is_video.to("cuda")] = torch.cat([self.pairs[p] for p in wanted]).to(embeds.dtype)
+        embeds[is_video.to("cuda")] = torch.cat(embeddings).to(embeds.dtype)
         self.state.extend(embeds, positions.to("cuda"), ids.shape[1] + delta.item())
+
+    def _require_persistent(self):
+        if self._fresh is not None:
+            raise RuntimeError("the memory cannot change during a refresh")
+
+    @property
+    def latest_stamp(self):
+        """Stamp of the newest pair a question would see."""
+        return self._fresh or self.stamp(self.newest)
+
+    @contextmanager
+    def refreshed(self, times, frames, now):
+        """Questions asked inside this block also see one extra pair, then it is undone.
+
+        `times` are when the two frames were sampled, `now` is the question time,
+        all in seconds. The pair may start on the newest remembered sample but
+        not before it. Yields stage timings; "restore" is filled in on exit.
+        """
+        self._require_persistent()
+        if self.state.length == 0:
+            raise KeyError("no video remembered yet")
+        remembered = (self.newest * PAIR + PAIR - 1) / self.fps
+        if not remembered <= times[0] < times[1] < now:
+            raise ValueError(f"need remembered {remembered} <= {times} < now {now}")
+        clock = [time.perf_counter()]
+
+        def lap():
+            torch.cuda.synchronize()
+            clock.append(time.perf_counter())
+            return (clock[-1] - clock[-2]) * 1e3
+
+        with torch.inference_mode():
+            saved = self.state.save()
+        timings = {"save": lap()}
+        try:
+            with torch.inference_mode():
+                embedding, encoding = self._encode_pair(frames)
+                timings.update(encoding)
+                lap()
+                stamp = f"<{sum(times) / PAIR:.1f} seconds>"
+                self._append([stamp], [embedding])
+                timings["language"] = lap()
+            self._fresh = stamp
+            yield timings
+        finally:
+            lap()
+            with torch.inference_mode():
+                self.state.restore(saved)
+            self._fresh = None
+            timings["restore"] = lap()
 
     def extend_text(self, ids):
         """Continue the state with plain text tokens; return hidden states."""
@@ -136,7 +196,7 @@ class MemorySession(VideoSession):
 
     def with_clock(self, question):
         """Say when "now" is. Without this, long memories give stale answers."""
-        return f"It is now {self.stamp(self.newest)}. {question}"
+        return f"It is now {self.latest_stamp}. {question}"
 
     @torch.inference_mode()
     def ask_memory(self, question, max_new_tokens=64, clock=True):

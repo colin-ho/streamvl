@@ -1,0 +1,1448 @@
+{
+"questions": 955,
+"parts": [
+10737418240,
+10737418240,
+10737418240,
+10737418240,
+3392071680
+],
+"files": {
+"AutoEvalMetaData/1.mp4": [
+6547438592,
+70924935
+],
+"AutoEvalMetaData/101.mp4": [
+4251836416,
+18421740
+],
+"AutoEvalMetaData/102.mp4": [
+10493061120,
+38916127
+],
+"AutoEvalMetaData/105.mp4": [
+702125056,
+5303728
+],
+"AutoEvalMetaData/106.mp4": [
+6312099328,
+64450583
+],
+"AutoEvalMetaData/110.mp4": [
+12130337280,
+19469760
+],
+"AutoEvalMetaData/111.mp4": [
+4843104768,
+11586906
+],
+"AutoEvalMetaData/113.mp4": [
+5486198784,
+15604956
+],
+"AutoEvalMetaData/114.mp4": [
+6467739136,
+79698728
+],
+"AutoEvalMetaData/118.mp4": [
+2825019392,
+97375270
+],
+"AutoEvalMetaData/119.mp4": [
+6631007232,
+71439828
+],
+"AutoEvalMetaData/120.mp4": [
+7815699968,
+97937041
+],
+"AutoEvalMetaData/122.mp4": [
+8765159936,
+337980274
+],
+"AutoEvalMetaData/124.mp4": [
+11635331072,
+81255918
+],
+"AutoEvalMetaData/129.mp4": [
+12049025536,
+81311055
+],
+"AutoEvalMetaData/13.mp4": [
+2591276544,
+25704134
+],
+"AutoEvalMetaData/132.mp4": [
+6050118144,
+90729433
+],
+"AutoEvalMetaData/135.mp4": [
+3026907648,
+34045432
+],
+"AutoEvalMetaData/14.mp4": [
+11808936960,
+96229381
+],
+"AutoEvalMetaData/142.mp4": [
+3710154240,
+143967755
+],
+"AutoEvalMetaData/145.mp4": [
+6258729984,
+53368739
+],
+"AutoEvalMetaData/149.mp4": [
+363353088,
+268155695
+],
+"AutoEvalMetaData/15.mp4": [
+4619328512,
+41574830
+],
+"AutoEvalMetaData/153.mp4": [
+11905167360,
+11933062
+],
+"AutoEvalMetaData/159.mp4": [
+2401795584,
+189479995
+],
+"AutoEvalMetaData/16.mp4": [
+12149807616,
+57709924
+],
+"AutoEvalMetaData/161.mp4": [
+8056431616,
+176920925
+],
+"AutoEvalMetaData/171.mp4": [
+5959483904,
+15123190
+],
+"AutoEvalMetaData/172.mp4": [
+1674604544,
+23918818
+],
+"AutoEvalMetaData/180.mp4": [
+11289452032,
+5603147
+],
+"AutoEvalMetaData/181.mp4": [
+4854692352,
+120541384
+],
+"AutoEvalMetaData/185.mp4": [
+2283212800,
+52346113
+],
+"AutoEvalMetaData/187.mp4": [
+1775861248,
+44423449
+],
+"AutoEvalMetaData/192.mp4": [
+10328929792,
+164130690
+],
+"AutoEvalMetaData/194.mp4": [
+6412487168,
+55251193
+],
+"AutoEvalMetaData/195.mp4": [
+1698524160,
+6741109
+],
+"AutoEvalMetaData/197.mp4": [
+899440640,
+64506873
+],
+"AutoEvalMetaData/198.mp4": [
+789405696,
+57490432
+],
+"AutoEvalMetaData/201.mp4": [
+8733108224,
+32050894
+],
+"AutoEvalMetaData/203.mp4": [
+6991324672,
+73520721
+],
+"AutoEvalMetaData/204.mp4": [
+5132177408,
+84336363
+],
+"AutoEvalMetaData/215.mp4": [
+9339558912,
+24642195
+],
+"AutoEvalMetaData/216.mp4": [
+4181372928,
+70462688
+],
+"AutoEvalMetaData/217.mp4": [
+10760610304,
+34424623
+],
+"AutoEvalMetaData/219.mp4": [
+4270258688,
+8531592
+],
+"AutoEvalMetaData/224.mp4": [
+1705266176,
+70594560
+],
+"AutoEvalMetaData/227.mp4": [
+6140848128,
+117881165
+],
+"AutoEvalMetaData/229.mp4": [
+707429376,
+68961215
+],
+"AutoEvalMetaData/231.mp4": [
+12264485376,
+82733151
+],
+"AutoEvalMetaData/233.mp4": [
+12347219456,
+93025444
+],
+"AutoEvalMetaData/234.mp4": [
+2047707648,
+235504407
+],
+"AutoEvalMetaData/24.mp4": [
+8233353216,
+207867000
+],
+"AutoEvalMetaData/240.mp4": [
+8546368000,
+39445592
+],
+"AutoEvalMetaData/241.mp4": [
+2922395648,
+94229277
+],
+"AutoEvalMetaData/242.mp4": [
+6618364416,
+12642206
+],
+"AutoEvalMetaData/247.mp4": [
+4733336576,
+109767282
+],
+"AutoEvalMetaData/248.mp4": [
+5261165056,
+34108390
+],
+"AutoEvalMetaData/249.mp4": [
+11462924800,
+80061790
+],
+"AutoEvalMetaData/250.mp4": [
+6001448960,
+48668166
+],
+"AutoEvalMetaData/252.mp4": [
+5869673472,
+89809529
+],
+"AutoEvalMetaData/254.mp4": [
+10257071616,
+71857548
+],
+"AutoEvalMetaData/255.mp4": [
+3994379264,
+58800161
+],
+"AutoEvalMetaData/256.mp4": [
+10795035648,
+113597514
+],
+"AutoEvalMetaData/258.mp4": [
+3147567104,
+36378909
+],
+"AutoEvalMetaData/259.mp4": [
+11189754880,
+66940216
+],
+"AutoEvalMetaData/269.mp4": [
+5616307712,
+253364891
+],
+"AutoEvalMetaData/270.mp4": [
+11256695808,
+32755544
+],
+"AutoEvalMetaData/272.mp4": [
+12207518208,
+56966150
+],
+"AutoEvalMetaData/274.mp4": [
+8441221120,
+71984960
+],
+"AutoEvalMetaData/275.mp4": [
+2793420800,
+31597624
+],
+"AutoEvalMetaData/279.mp4": [
+9103140864,
+140943064
+],
+"AutoEvalMetaData/280.mp4": [
+634907648,
+67216837
+],
+"AutoEvalMetaData/286.mp4": [
+4278791168,
+113697368
+],
+"AutoEvalMetaData/29.mp4": [
+7190079488,
+189263763
+],
+"AutoEvalMetaData/291.mp4": [
+6702447616,
+38339617
+],
+"AutoEvalMetaData/292.mp4": [
+1820285440,
+23777118
+],
+"AutoEvalMetaData/30.mp4": [
+9244084736,
+95473519
+],
+"AutoEvalMetaData/305.mp4": [
+7064846336,
+125232230
+],
+"AutoEvalMetaData/308.mp4": [
+6900462080,
+43893256
+],
+"AutoEvalMetaData/309.mp4": [
+2335559680,
+22515487
+],
+"AutoEvalMetaData/31.mp4": [
+3854123008,
+40877134
+],
+"AutoEvalMetaData/311.mp4": [
+10220462080,
+36608720
+],
+"AutoEvalMetaData/32.mp4": [
+9364201984,
+405162460
+],
+"AutoEvalMetaData/322.mp4": [
+776391168,
+13013678
+],
+"AutoEvalMetaData/326.mp4": [
+3016625664,
+10281323
+],
+"AutoEvalMetaData/34.mp4": [
+5582802432,
+33504746
+],
+"AutoEvalMetaData/37.mp4": [
+1064521216,
+108181627
+],
+"AutoEvalMetaData/4.mp4": [
+4660903936,
+33786499
+],
+"AutoEvalMetaData/40.mp4": [
+963948032,
+100572258
+],
+"AutoEvalMetaData/43.mp4": [
+6376550912,
+35935620
+],
+"AutoEvalMetaData/44.mp4": [
+3183946752,
+288249023
+],
+"AutoEvalMetaData/45.mp4": [
+11034406400,
+155347807
+],
+"AutoEvalMetaData/48.mp4": [
+10908634112,
+125771518
+],
+"AutoEvalMetaData/53.mp4": [
+7521158656,
+84402496
+],
+"AutoEvalMetaData/59.mp4": [
+4694691328,
+19096117
+],
+"AutoEvalMetaData/6.mp4": [
+4392489472,
+34096606
+],
+"AutoEvalMetaData/60.mp4": [
+5089747456,
+42429130
+],
+"AutoEvalMetaData/61.mp4": [
+11295055872,
+15627733
+],
+"AutoEvalMetaData/62.mp4": [
+4426586624,
+7125979
+],
+"AutoEvalMetaData/64.mp4": [
+2661824512,
+76404720
+],
+"AutoEvalMetaData/65.mp4": [
+7913637888,
+35634334
+],
+"AutoEvalMetaData/68.mp4": [
+6791417856,
+109043411
+],
+"AutoEvalMetaData/72.mp4": [
+3957016064,
+37362648
+],
+"AutoEvalMetaData/8.mp4": [
+11318115328,
+144808536
+],
+"AutoEvalMetaData/80.mp4": [
+7949273088,
+107157555
+],
+"AutoEvalMetaData/82.mp4": [
+7605561856,
+102976577
+],
+"AutoEvalMetaData/84.mp4": [
+11917101056,
+131923955
+],
+"AutoEvalMetaData/88.mp4": [
+5501804544,
+80997278
+],
+"AutoEvalMetaData/89.mp4": [
+11716587520,
+92348444
+],
+"AutoEvalMetaData/9.mp4": [
+5444201472,
+41996549
+],
+"AutoEvalMetaData/94.mp4": [
+10664173568,
+32504866
+],
+"AutoEvalMetaData/95.mp4": [
+3472196608,
+122873882
+],
+"AutoEvalMetaData/97.mp4": [
+3895001088,
+62014347
+],
+"AutoEvalMetaData/99.mp4": [
+9769364992,
+270918595
+],
+"COIN/1-arcrelDCQ.mp4": [
+24006258176,
+21848994
+],
+"COIN/3AlMZFGwegE.mp4": [
+25741015552,
+11732409
+],
+"COIN/8jRoZSWibM0.mp4": [
+25108830208,
+16935884
+],
+"COIN/C4P8VCekA3Y.mp4": [
+25074352128,
+34477470
+],
+"COIN/OyLTCe_FWrQ.mp4": [
+25298196992,
+16149418
+],
+"COIN/Q-uCII9Rtz0.mp4": [
+24657995264,
+16878250
+],
+"COIN/TGB9fz9acp0.mp4": [
+24119527936,
+26750201
+],
+"COIN/Wd3ihpZqOck.mp4": [
+24146278912,
+26075777
+],
+"COIN/_ymPcF51eHg.mp4": [
+25314347008,
+17644475
+],
+"COIN/vZitG-lUUiY.mp4": [
+25041423360,
+32928244
+],
+"COIN/xCJmXGMl54I.mp4": [
+25264588800,
+33607450
+],
+"Ego4D/clips/0aca0078-b6ab-41fb-9dc5-a70b8ad137b2.mp4": [
+16676564992,
+78393714
+],
+"Ego4D/clips/1945d70d-bb9d-4523-aa31-7cfedb76b6c6.mp4": [
+12821609472,
+57212917
+],
+"Ego4D/clips/1c597fc1-7bd0-4325-abbc-645e3ec71866.mp4": [
+17735533568,
+78038446
+],
+"Ego4D/clips/1ff34d9f-1c5a-40d8-98ee-8d3cbf48ebc3.mp4": [
+16052578816,
+71894533
+],
+"Ego4D/clips/20d3b630-8bbe-4ea4-9e42-c8fba057b72d.mp4": [
+16485350912,
+191213365
+],
+"Ego4D/clips/38a0d090-c67f-4197-b2a6-65cb56c356c5.mp4": [
+12743663616,
+77945042
+],
+"Ego4D/clips/43db99a3-61ce-4548-ba5a-faf4c91c72f1.mp4": [
+14701200384,
+77556474
+],
+"Ego4D/clips/4ba774a8-cd2a-4889-9971-cc91f5c1afd4.mp4": [
+20101268992,
+76502509
+],
+"Ego4D/clips/4ecd1707-cce9-46bf-9846-11d031f79556.mp4": [
+16399715328,
+85635041
+],
+"Ego4D/clips/534d9bf8-bdc5-4236-8dba-dd7b894218d2.mp4": [
+13569830912,
+75998438
+],
+"Ego4D/clips/5a93f209-59d4-4950-80d2-c8e43cc2fe7f.mp4": [
+14778757632,
+59097030
+],
+"Ego4D/clips/5e1a8326-b006-423e-8294-0f9559c8eb18.mp4": [
+14555100672,
+66764562
+],
+"Ego4D/clips/60e7e14d-cbed-46d1-924d-6ce451ea7d7c.mp4": [
+13928411136,
+72799982
+],
+"Ego4D/clips/70cef020-51e7-429e-af75-f87747b3daad.mp4": [
+13857418752,
+70991530
+],
+"Ego4D/clips/7db32b15-9ea6-4a44-a103-cc04471ce4f7.mp4": [
+14621865984,
+79333871
+],
+"Ego4D/clips/84aae2af-1a45-4e2a-ac52-eb7aeffe212d.mp4": [
+17437191680,
+89118933
+],
+"Ego4D/clips/88aeae01-c4c4-4ffe-aae7-0ff35851ae63.mp4": [
+19637110784,
+96151448
+],
+"Ego4D/clips/88dcb32f-a537-47de-b3bf-f9149352bbb9.mp4": [
+13645830144,
+58826456
+],
+"Ego4D/clips/8acaf6f6-5396-4df6-98e6-13baea8f8af8.mp4": [
+13704657408,
+152760407
+],
+"Ego4D/clips/8c788340-5a9c-420d-8c29-ed7880d5d9ab.mp4": [
+20344043520,
+72341132
+],
+"Ego4D/clips/956488d0-1b28-41b5-a13f-7f1b72e1c2c7.mp4": [
+20263709696,
+80333184
+],
+"Ego4D/clips/a40dce18-488d-4acc-b754-fcd56c204db1.mp4": [
+14477600256,
+77499623
+],
+"Ego4D/clips/a99baf07-ce1c-4f73-ab20-ed0dfc079510.mp4": [
+17951524864,
+72343909
+],
+"Ego4D/clips/aa2afb03-41d8-42fc-a111-982d9319f1c4.mp4": [
+18671483904,
+80296731
+],
+"Ego4D/clips/ab094ea2-9251-4f10-945b-c2ab00c5282e.mp4": [
+16124474368,
+75403823
+],
+"Ego4D/clips/b01fdd44-357c-4566-b487-d9ff21e56c2e.mp4": [
+17656783872,
+78748870
+],
+"Ego4D/clips/c6470548-81a3-4d9c-8bee-87a955948d5c.mp4": [
+16259172864,
+64323855
+],
+"Ego4D/clips/c8f4c698-167f-44f8-b624-3fb69660a7ce.mp4": [
+18751781376,
+65415874
+],
+"Ego4D/clips/cc2a687e-e871-4319-85c9-c0161678903d.mp4": [
+17600521216,
+56261860
+],
+"Ego4D/clips/ec4a3ba3-eb00-4aa8-9b41-36043ece98f7.mp4": [
+17353567232,
+83623495
+],
+"Ego4D/clips/f31e8020-1bdb-4885-90f6-a84ad8a392c9.mp4": [
+16323497472,
+76216934
+],
+"Ego4D/clips/f800514a-5fb0-4620-beb3-69d6c73ddb3f.mp4": [
+17888956416,
+62567766
+],
+"Ego4D/clips/fcd878ee-7f8c-44fb-8939-1aec6c77ba72.mp4": [
+20177772032,
+85937060
+],
+"Ego4D/video/005efbab-c314-48d8-8dd9-bfc1263ec5df.mp4": [
+21792353792,
+48817994
+],
+"Ego4D/video/045fcc4d-ad1b-441c-a28c-45bebb88f9bf.mp4": [
+21899906560,
+47895641
+],
+"Ego4D/video/08a7fe30-3f6c-42f7-8b92-88df11e59175.mp4": [
+21589673472,
+50262835
+],
+"Ego4D/video/09b7cb24-5d39-47ef-bf45-1ae0284abdb6.mp4": [
+22539963392,
+51047091
+],
+"Ego4D/video/0b0f7069-ef6b-4d6e-bb84-6eaa151e739e.mp4": [
+21089182720,
+47484500
+],
+"Ego4D/video/0bc8996b-85d5-4800-b840-f7ef647a21ee.mp4": [
+22724551168,
+38408945
+],
+"Ego4D/video/151dbdab-9705-4641-a8f7-9f432cec8c2e.mp4": [
+22591011328,
+48097152
+],
+"Ego4D/video/15929976-8630-46c5-ae6b-84a4dacd2634.mp4": [
+22518737920,
+21224861
+],
+"Ego4D/video/16ba692f-cb3a-4998-be66-f7e5e74b49f2.mp4": [
+21183389184,
+47568417
+],
+"Ego4D/video/1b2f1101-b3d9-4be5-bc92-393c983be9b4.mp4": [
+23257959936,
+27910133
+],
+"Ego4D/video/22969066-24e1-4711-b808-bb89e0a84c9c.mp4": [
+23958825472,
+47431467
+],
+"Ego4D/video/26bfc767-548a-43de-9631-0598a32411a7.mp4": [
+23455516672,
+32153127
+],
+"Ego4D/video/342f509b-4aa9-47f0-8fb2-1efd1f3bdbfa.mp4": [
+22330908672,
+24514816
+],
+"Ego4D/video/3979214f-15fc-4f89-8226-eca1a9579a5e.mp4": [
+22147821056,
+49502122
+],
+"Ego4D/video/44045866-ed5e-4758-a136-10cc3719f75b.mp4": [
+23040007168,
+117026937
+],
+"Ego4D/video/474d78c1-5350-4271-828c-c68687bc7651.mp4": [
+21136668160,
+46720117
+],
+"Ego4D/video/47b77375-1ac1-4d11-8c6f-9cbef488770f.mp4": [
+22862552576,
+50403932
+],
+"Ego4D/video/4921fa23-9b0a-4bed-b6d0-2255e9615132.mp4": [
+23628482560,
+45216993
+],
+"Ego4D/video/513f88ec-6ae0-4c52-9908-8e2bafffa588.mp4": [
+22102615552,
+45204711
+],
+"Ego4D/video/62a88600-ba3e-4d10-ab9a-79f6306d630c.mp4": [
+23157035008,
+53234194
+],
+"Ego4D/video/6774ba16-a7dc-4104-8d95-6feb6058b3e1.mp4": [
+23765456384,
+43321056
+],
+"Ego4D/video/67dce8e0-ea5f-44dd-a2fe-a8f8ed157625.mp4": [
+22285101056,
+45807068
+],
+"Ego4D/video/68e54307-c0d1-4ed3-9c67-45827293c21e.mp4": [
+21321275904,
+43848451
+],
+"Ego4D/video/6a7972a1-4984-4680-b91c-3326dbbe97aa.mp4": [
+21994813440,
+27369411
+],
+"Ego4D/video/75048701-73b6-4e63-a861-09111bcc246c.mp4": [
+23808778240,
+48426307
+],
+"Ego4D/video/7548cced-9bce-4606-b513-5b019813e1ab.mp4": [
+23383663104,
+23891732
+],
+"Ego4D/video/760a2d62-d580-4422-b32f-2c4fc9a35c7c.mp4": [
+22022183424,
+48533378
+],
+"Ego4D/video/779d8772-d716-4db2-883e-831d822e721f.mp4": [
+23857205248,
+19751806
+],
+"Ego4D/video/7eb6abcd-443e-4354-9742-6f5bf5bd9626.mp4": [
+22197323776,
+41007720
+],
+"Ego4D/video/80c835c8-d7ec-4c6d-b1af-58315c333cbf.mp4": [
+21045097472,
+44084686
+],
+"Ego4D/video/8693853d-e39d-4af7-a702-11ba9129db50.mp4": [
+22468577792,
+50159170
+],
+"Ego4D/video/8918b804-75aa-4bc2-b35b-c22f7fd4a9cd.mp4": [
+22374241792,
+46664665
+],
+"Ego4D/video/8989a6e3-bb75-420e-ac76-cb444b08bdd1.mp4": [
+23329439232,
+54223243
+],
+"Ego4D/video/8ccb4f1d-d0ce-48a4-8eca-339084de7366.mp4": [
+22814674944,
+47876946
+],
+"Ego4D/video/94d1b58c-cca3-4509-a217-f30c481ea63b.mp4": [
+23673700352,
+49272900
+],
+"Ego4D/video/982458ba-0e25-4fec-9b11-d0b378b6e922.mp4": [
+21432946688,
+47494311
+],
+"Ego4D/video/9c20c227-5f30-45c3-8c7c-4d556c24eaed.mp4": [
+21947803136,
+47009614
+],
+"Ego4D/video/a27fc25f-d008-4e1c-aa22-a1c3f4286481.mp4": [
+21480441856,
+54166879
+],
+"Ego4D/video/a4385c9b-84f0-4d8f-9227-1efe9f264d50.mp4": [
+22912957440,
+45590657
+],
+"Ego4D/video/aef3563d-4a20-4283-a97b-e51e4836c11d.mp4": [
+21639937024,
+49218168
+],
+"Ego4D/video/bd66979f-2921-420c-98ed-3512e67f79a4.mp4": [
+23536465920,
+44684853
+],
+"Ego4D/video/c41634ed-20ee-4c2e-9776-47d4445f0f1e.mp4": [
+21859956224,
+39949643
+],
+"Ego4D/video/c60dc185-49ca-42c2-8ba1-be359bcfb57b.mp4": [
+21534609408,
+55063123
+],
+"Ego4D/video/c85d9006-00b3-450e-be12-cc3a1a0ca070.mp4": [
+22958548992,
+47933961
+],
+"Ego4D/video/c984e958-2f3a-4260-b155-d59a443350bf.mp4": [
+23006483968,
+33522225
+],
+"Ego4D/video/ccf8a14a-e815-4a2d-8ddc-8863b4e158a6.mp4": [
+23876957696,
+39381114
+],
+"Ego4D/video/d2ebfa5c-961b-4759-a243-0ea66d074362.mp4": [
+22355424256,
+18816967
+],
+"Ego4D/video/d62f9c1c-7d01-4350-a0fb-ec553dad8cf2.mp4": [
+21365125120,
+25051789
+],
+"Ego4D/video/e1fa5de2-eb21-41a3-85b3-882a3652df42.mp4": [
+21230958592,
+47127080
+],
+"Ego4D/video/e2508048-e8d3-4e48-8129-a1b6abebba74.mp4": [
+21390177792,
+42768032
+],
+"Ego4D/video/ebc98edd-f56e-431a-acb5-9d40fea9d4c6.mp4": [
+23210270208,
+47688792
+],
+"Ego4D/video/ec2d6927-d5d4-4c8a-9da7-3e40345cf78f.mp4": [
+23407555584,
+47960241
+],
+"Ego4D/video/f43e2a97-b81b-4271-befd-569552d8129c.mp4": [
+21278086656,
+43188472
+],
+"Ego4D/video/f4e2d43a-9fd2-48c0-b1d3-ca32c82ec2c4.mp4": [
+23916339712,
+42484815
+],
+"Ego4D/video/f5613680-1dbc-4945-8a77-949098bc13dd.mp4": [
+22238332416,
+46767735
+],
+"Ego4D/video/f84f7484-5109-43bc-a54c-7e66478dfb6f.mp4": [
+23285870592,
+43568021
+],
+"Ego4D/video/f93e485e-9ec3-4856-809d-f050c6439b7b.mp4": [
+22682908160,
+41642224
+],
+"OpenEQA/000-hm3d-BFRyYbPCCPE.mp4": [
+32373092352,
+18627226
+],
+"OpenEQA/001-hm3d-TPhiubUHKcP.mp4": [
+32636852736,
+10331280
+],
+"OpenEQA/002-hm3d-wcojb4TFT35.mp4": [
+32577755648,
+12890868
+],
+"OpenEQA/003-hm3d-c5eTyR3Rxyh.mp4": [
+32391720448,
+12750162
+],
+"OpenEQA/005-hm3d-yZME6UR9dUN.mp4": [
+32404471296,
+20190877
+],
+"OpenEQA/006-hm3d-q3hn1WQ12rz.mp4": [
+32349841920,
+11523329
+],
+"OpenEQA/007-hm3d-bxsVRursffK.mp4": [
+32424663040,
+9733730
+],
+"OpenEQA/008-hm3d-SiKqEZx7Ejt.mp4": [
+32516585984,
+13254999
+],
+"OpenEQA/010-hm3d-5cdEh9F2hJL.mp4": [
+32482273792,
+20657949
+],
+"OpenEQA/011-hm3d-bzCsHPLDztK.mp4": [
+32539733504,
+18514617
+],
+"OpenEQA/012-hm3d-XB4GS9ShBRE.mp4": [
+32718077952,
+11918505
+],
+"OpenEQA/013-hm3d-svBbv1Pavdk.mp4": [
+32361366016,
+11725793
+],
+"OpenEQA/014-hm3d-rsggHU7g7dh.mp4": [
+32618856448,
+17995428
+],
+"OpenEQA/015-hm3d-5jp3fCRSRjc.mp4": [
+32701304832,
+16772293
+],
+"OpenEQA/016-hm3d-nrA1tAA17Yp.mp4": [
+32682450432,
+18853387
+],
+"OpenEQA/017-hm3d-Dd4bFSTQ8gi.mp4": [
+32598380032,
+20475783
+],
+"OpenEQA/018-hm3d-dHwjuKfkRUR.mp4": [
+32796639232,
+15646036
+],
+"OpenEQA/021-hm3d-LT9Jq6dN3Ea.mp4": [
+32434397696,
+47875527
+],
+"OpenEQA/024-hm3d-c3WKCnkEdha.mp4": [
+32830412800,
+9702807
+],
+"OpenEQA/025-hm3d-ziup5kvtCCR.mp4": [
+32729997312,
+6414556
+],
+"OpenEQA/026-hm3d-tQ5s4ShP627.mp4": [
+32736412672,
+23640704
+],
+"OpenEQA/029-hm3d-mv2HUxq3B53.mp4": [
+32769512448,
+27126155
+],
+"OpenEQA/032-hm3d-6s7QHgap2fW.mp4": [
+32590647296,
+7732046
+],
+"OpenEQA/033-hm3d-vd3HHTEpmyA.mp4": [
+32340805632,
+9035510
+],
+"OpenEQA/035-hm3d-BAbdmeyTvMZ.mp4": [
+32502932480,
+13652606
+],
+"OpenEQA/036-hm3d-rJhMRvNn4DS.mp4": [
+32760054272,
+9457201
+],
+"OpenEQA/037-hm3d-FnSn2KSrALj.mp4": [
+32812285952,
+6650055
+],
+"YouTube_Games/Bu0z7pxeIes&list=PL3bIgEVl_gDzIfuotDjHjcXzUkB6ZvMXk&index=3.mp4": [
+41348285952,
+301101634
+],
+"YouTube_Games/KN9AaPgGkPI&list=PL3bIgEVl_gDzIfuotDjHjcXzUkB6ZvMXk&index=7.mp4": [
+35529458688,
+218371043
+],
+"YouTube_Games/PLJ3VIGhVd3r8Int6IZT_v3S_BzG9RVfiG&index=1.mp4": [
+42713638400,
+345862020
+],
+"YouTube_Games/RiIYSrrwjuU&list=PL3bIgEVl_gDzIfuotDjHjcXzUkB6ZvMXk&index=6.mp4": [
+41649388544,
+424600325
+],
+"YouTube_Games/fu2ANlxm7i8&list=PL3bIgEVl_gDzIfuotDjHjcXzUkB6ZvMXk.mp4": [
+40890845696,
+457439365
+],
+"cross_task/0mnuAqJCg5c.mp4": [
+44632595968,
+25440133
+],
+"cross_task/3kIs5YyLd_M.mp4": [
+44505208320,
+18960335
+],
+"cross_task/3zv8EjVGTPs.mp4": [
+44438242816,
+14705669
+],
+"cross_task/70jQPy4UQ9M.mp4": [
+44452949504,
+23528364
+],
+"cross_task/88QX6nH21fw.mp4": [
+44476478464,
+12768804
+],
+"cross_task/DLrZYkn8zBU.mp4": [
+44489248256,
+15959398
+],
+"cross_task/EUt-0DS2GGU.mp4": [
+44698484224,
+13982144
+],
+"cross_task/LReec2a4XeQ.mp4": [
+44600887808,
+13297077
+],
+"cross_task/O6UjkyccfVM.mp4": [
+44535138816,
+7608727
+],
+"cross_task/U8WsB25zQR0.mp4": [
+44542748160,
+7463741
+],
+"cross_task/VS4zWF9hQpQ.mp4": [
+44614185472,
+18409845
+],
+"cross_task/WtBh0I9Lmmk.mp4": [
+44550212608,
+50674226
+],
+"cross_task/a8JKu4Pqe4E.mp4": [
+44524169216,
+10968823
+],
+"cross_task/bQBNnsExUlg.mp4": [
+44658036736,
+14381897
+],
+"cross_task/qiHp18HzLsU.mp4": [
+44687608320,
+10875199
+],
+"cross_task/ysHXDXqi4mc.mp4": [
+44416766976,
+21475237
+],
+"hirest/2YZHJOLuA8o_63_216.mp4": [
+26481590784,
+32348612
+],
+"hirest/2nkCdciXDa8_55_423.mp4": [
+26155467776,
+33028375
+],
+"hirest/38H8OKlNA9g_55_178.mp4": [
+26008588288,
+27020866
+],
+"hirest/6C0mL9n9Nko_11_116.mp4": [
+25981113856,
+13546898
+],
+"hirest/8KWG-HxHcbE_126_412.mp4": [
+26196694016,
+77333567
+],
+"hirest/FcRrnEpE4x8_165_439.mp4": [
+26312252416,
+53258561
+],
+"hirest/HjEf_JHzqe8_40_157.mp4": [
+26274028544,
+25882944
+],
+"hirest/NULTB33w3Bw_56_282.mp4": [
+26365511680,
+39348236
+],
+"hirest/e76KWpbPdfY_107_465.mp4": [
+25994661376,
+13926237
+],
+"hirest/gWR8Nsf_Z_g_61_221.mp4": [
+26130728448,
+7225683
+],
+"hirest/lpyvvneQImU_81_236.mp4": [
+25952425984,
+28686942
+],
+"hirest/oDRoXgINJAU_108_288.mp4": [
+26095013376,
+35714415
+],
+"hirest/vxDNQjk75dU_56_168.mp4": [
+26137954816,
+17512034
+],
+"hirest/wfiAtfED4K8_41_159.mp4": [
+26188496896,
+8196420
+],
+"hirest/yH3p_oMRyns_144_498.mp4": [
+26421640192,
+59949619
+],
+"hirest/yWpSs787IRI_55_220.mp4": [
+26538106368,
+28062169
+],
+"star/0JB3D.mp4": [
+12705118720,
+2690407
+],
+"star/3B81O.mp4": [
+12613905408,
+2102523
+],
+"star/43FG9.mp4": [
+12658741248,
+1126118
+],
+"star/52MV9.mp4": [
+12449847808,
+19434959
+],
+"star/5OIQ7.mp4": [
+12442838528,
+7008389
+],
+"star/5V5EL.mp4": [
+12469283328,
+686623
+],
+"star/6PL9Z.mp4": [
+12523415552,
+939634
+],
+"star/6ZWSU.mp4": [
+12534349824,
+6104278
+],
+"star/9X208.mp4": [
+12531346432,
+1679342
+],
+"star/BWG9B.mp4": [
+12557544960,
+9412676
+],
+"star/DGMDT.mp4": [
+12659868160,
+6843670
+],
+"star/DHFA6.mp4": [
+12505203200,
+2108666
+],
+"star/F3O37.mp4": [
+12533026304,
+1322793
+],
+"star/F5TL0.mp4": [
+12554223104,
+2409166
+],
+"star/H41MY.mp4": [
+12556633088,
+911134
+],
+"star/ICL1M.mp4": [
+12549416448,
+4805654
+],
+"star/JLGLU.mp4": [
+12616662016,
+9367032
+],
+"star/KLP7V.mp4": [
+12503166464,
+2035867
+],
+"star/LSVHK.mp4": [
+12524873216,
+6472656
+],
+"star/MNC10.mp4": [
+12524356096,
+516230
+],
+"star/NLWBW.mp4": [
+12510274048,
+6351761
+],
+"star/NVGDG.mp4": [
+12626029568,
+31593920
+],
+"star/OVFR0.mp4": [
+12440246272,
+2591246
+],
+"star/P2UBC.mp4": [
+12672146944,
+32970870
+],
+"star/P4DL9.mp4": [
+12599977472,
+2807174
+],
+"star/PDRVY.mp4": [
+12657624064,
+1116644
+],
+"star/PV745.mp4": [
+12715449856,
+2471629
+],
+"star/R971Z.mp4": [
+12733157376,
+10504271
+],
+"star/RAQNI.mp4": [
+12507312640,
+2960771
+],
+"star/STAFD.mp4": [
+12717922304,
+15234558
+],
+"star/TAZGF.mp4": [
+12493180416,
+9985535
+],
+"star/VUOQF.mp4": [
+12602785280,
+11119319
+],
+"star/VVTJJ.mp4": [
+12666712576,
+3948127
+],
+"star/WJ1E7.mp4": [
+12569507840,
+30468700
+],
+"star/X4DOF.mp4": [
+12523095552,
+319189
+],
+"star/X8XQE.mp4": [
+12670661632,
+1484495
+],
+"star/ZCH1J.mp4": [
+12707809792,
+7639419
+],
+"youcook2/-Ju39A-G0Dk.mp4": [
+30785174528,
+99784831
+],
+"youcook2/-dh_uGahzYo.mp4": [
+32077628416,
+82185350
+],
+"youcook2/2iWUUcW08ac.mp4": [
+29765251584,
+48789411
+],
+"youcook2/3V4MxH2GuIU.mp4": [
+29146138112,
+39945993
+],
+"youcook2/3meb_5kcPFg.mp4": [
+28485501952,
+107020928
+],
+"youcook2/DBgap0YANhs.mp4": [
+28592523776,
+102803923
+],
+"youcook2/DpuofwnCI8A.mp4": [
+32008176128,
+42983362
+],
+"youcook2/E9O9-6TQUw0.mp4": [
+30189358592,
+34175980
+],
+"youcook2/HBUz55JRRm8.mp4": [
+28305723904,
+40589636
+],
+"youcook2/NRovp9c9e-4.mp4": [
+29296534528,
+91099647
+],
+"youcook2/NXnQys_ejeg.mp4": [
+31210492928,
+144326064
+],
+"youcook2/OF-Zh5FrxGc.mp4": [
+32159814656,
+137564327
+],
+"youcook2/PYjrGqPHGhY.mp4": [
+29616728064,
+67766643
+],
+"youcook2/R-EnNr_oH8A.mp4": [
+31049537024,
+30818749
+],
+"youcook2/TMpt-41UTOk.mp4": [
+28389827584,
+95673646
+],
+"youcook2/T_fPNAK5Ecg.mp4": [
+28993156096,
+34264321
+],
+"youcook2/T_o_T3LEYLY.mp4": [
+31826171392,
+85838711
+],
+"youcook2/UmJk0WSl9Uc.mp4": [
+28695328256,
+69182520
+],
+"youcook2/XAHNVoKV1Bc.mp4": [
+30884960256,
+136831684
+],
+"youcook2/_mL1gihKDw0.mp4": [
+29684495360,
+80755465
+],
+"youcook2/_xIIpW8iMps.mp4": [
+29387634688,
+88991357
+],
+"youcook2/a5FoLWnEiAI.mp4": [
+29476626944,
+140100221
+],
+"youcook2/bAC0cZIQVOk.mp4": [
+29186084864,
+82655799
+],
+"youcook2/bY4_F8J8HOM.mp4": [
+30489025024,
+141588262
+],
+"youcook2/bxgdUWKOwtQ.mp4": [
+29930766848,
+36419664
+],
+"youcook2/cQ8mt5ACO0A.mp4": [
+32297379840,
+43424356
+],
+"youcook2/iq7aiv9MPvA.mp4": [
+28801726976,
+191428198
+],
+"youcook2/jnewhlK2USg.mp4": [
+31600194560,
+101674129
+],
+"youcook2/ljyO7IaGWLY.mp4": [
+29842858496,
+87907620
+],
+"youcook2/noS_n5k3oxM.mp4": [
+29027421184,
+118716112
+],
+"youcook2/nuwCjQVlBrg.mp4": [
+31080356352,
+130136028
+],
+"youcook2/nz_LHDf0uqE.mp4": [
+29967187456,
+86798697
+],
+"youcook2/oYLrSflCI2g.mp4": [
+30262743552,
+62671354
+],
+"youcook2/pTjoGIvSfE8.mp4": [
+31445992448,
+154201369
+],
+"youcook2/paiJGvLILKE.mp4": [
+30630614016,
+58520438
+],
+"youcook2/sGzBQrg1adY.mp4": [
+31912010752,
+96164433
+],
+"youcook2/sSO2wO-yaHw.mp4": [
+31021792768,
+27743543
+],
+"youcook2/so-RuJQY1d0.mp4": [
+32051160064,
+26467711
+],
+"youcook2/vVZsj1t9R70.mp4": [
+29814041600,
+28816314
+],
+"youcook2/vp_dOhmfGcs.mp4": [
+30053986816,
+135371226
+],
+"youcook2/xPiv3hP5888.mp4": [
+30689135104,
+96038653
+],
+"youcook2/ysRLGUndzgg.mp4": [
+31701869568,
+33444024
+],
+"youcook2/ysUibvVCpP8.mp4": [
+31735314432,
+90856266
+]
+}
+}

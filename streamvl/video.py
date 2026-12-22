@@ -41,6 +41,14 @@ def sample_frames(path, first, last=None, fps=2, width=640, height=352):
             want += 1
 
 
+def latest_samples(now, fps):
+    """Grid indices of the two newest samples taken strictly before `now` seconds."""
+    last = math.ceil(now * fps) - 1
+    if last < PAIR - 1:
+        raise ValueError(f"fewer than {PAIR} samples before {now} s")
+    return last - 1, last
+
+
 def pair_range(start, end, fps):
     """The frame pairs making up [start, end) seconds."""
     first, last = math.ceil(start * fps), math.ceil(end * fps)

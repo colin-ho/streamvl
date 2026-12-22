@@ -36,6 +36,14 @@ class VideoSession:
         """Encode and store one frame pair. Returns stage timings in ms."""
         if index <= self.newest:
             raise ValueError(f"pair {index} arrived after pair {self.newest}")
+        embedding, timings = self._encode_pair(frames)
+        self.newest = index
+        self.pairs[index] = embedding
+        while len(self.pairs) > self.max_pairs:
+            self.pairs.popitem(last=False)
+        return timings
+
+    def _encode_pair(self, frames):
         t0 = time.perf_counter()
         inputs = self.engine.processor.video_processor(
             videos=[torch.from_numpy(frames)], do_sample_frames=False, do_resize=False,
@@ -51,12 +59,9 @@ class VideoSession:
         torch.cuda.synchronize()
         t3 = time.perf_counter()
 
-        self.grid, self.newest = (height, width), index
-        self.pairs[index] = embedding
-        while len(self.pairs) > self.max_pairs:
-            self.pairs.popitem(last=False)
-        return {"preprocess": (t1 - t0) * 1e3, "transfer": (t2 - t1) * 1e3,
-                "vision": (t3 - t2) * 1e3}
+        self.grid = (height, width)
+        return embedding, {"preprocess": (t1 - t0) * 1e3, "transfer": (t2 - t1) * 1e3,
+                           "vision": (t3 - t2) * 1e3}
 
     @property
     def cache_bytes(self):
@@ -66,15 +71,15 @@ class VideoSession:
         """A pair's timestamp as the prompt writes it: the mean time of its two frames."""
         return f"<{(pair * PAIR + (pair * PAIR + PAIR - 1)) / 2 / self.fps:.1f} seconds>"
 
-    def pair_text(self, pair):
+    def pair_text(self, stamp):
         """Prompt text for one pair: its timestamp, then a slot per visual token."""
         merge = self.engine.model.config.vision_config.spatial_merge_size
-        return (f"{self.stamp(pair)}<|vision_start|>"
+        return (f"{stamp}<|vision_start|>"
                 + "<|video_pad|>" * (self.grid[0] * self.grid[1] // merge**2) + "<|vision_end|>")
 
     def build_inputs(self, question, wanted):
         """The prompt the processor would build, without needing any pixels."""
-        text = self._head + "".join(self.pair_text(p) for p in wanted)
+        text = self._head + "".join(self.pair_text(self.stamp(p)) for p in wanted)
         ids = torch.tensor([self._encode_text(text + self._middle + question + self._tail)])
         is_video = ids == self.engine.model.config.video_token_id
         if is_video.sum() != sum(len(self.pairs[p]) for p in wanted):
