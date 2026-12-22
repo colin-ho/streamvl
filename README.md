@@ -50,6 +50,22 @@ The 10 s columns use 20 runs and 2,200 visual tokens. The 58 s columns use 5 run
 
 The fast kernel is `flash-linear-attention`. Its first run compiles for about 25 seconds, then the result is cached on disk. Kernels differ by floating-point rounding, so greedy text can differ at exact ties. `causal-conv1d` is not installed because building it needs `nvcc`.
 
-Next, reuse vision embeddings between questions, then language state.
+### Vision cache
+
+`VideoSession` in `streamvl/session.py` encodes each frame pair once as it arrives, then answers questions from the stored embeddings. Any window on pair boundaries works. Sampling rate and resolution are fixed per session.
+
+```sh
+uv run scripts/vision_cache.py data/kitchen.mp4 "What food was the person cutting?"
+```
+
+| Window | Uncached TTFT p50 | Cached TTFT p50 | Speedup |
+|---|---|---|---|
+| 10 s | 248 ms | 129 ms | 1.9x |
+| 30 s | 718 ms | 397 ms | 1.8x |
+| 58 s | 1408 ms | 797 ms | 1.8x |
+
+Ingest costs about 12 ms per second of video, 8 of them in the vision encoder, and stores 1.1 MB. It was measured unpaced, so queueing and processing lag are not covered yet. A pair encoded alone differs from the same pair in a batch only by rounding (0.2% relative error).
+
+Prefill is now nearly all of the cached time and still grows with history. Next, reuse language state between questions.
 
 Start with one NVIDIA GPU, then compare Apple Silicon and cloud GPUs once the workload is reproducible.
