@@ -2,10 +2,12 @@
 import modal
 from modal_confirmation import base, image, run, volume
 
+image = image.add_local_python_source("modal_confirmation")
+
 app = modal.App("streamvl-mc-check")
 
 
-@app.function(image=image, gpu="H100!", cpu=4, memory=32768, timeout=900,
+@app.function(image=image, gpu="H100!", cpu=4, memory=32768, timeout=720,
               max_containers=1, scaledown_window=2,
               volumes={"/cache": volume.with_mount_options(read_only=True)})
 def check():
