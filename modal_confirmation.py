@@ -1,4 +1,5 @@
-"""Run from repo root with modal run --env dev-colin modal_confirmation.py."""
+"""Use launch_confirmation.sh to submit the entire pipeline in detached mode."""
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -34,16 +35,44 @@ def prepare():
         "sb/questions.csv": "https://huggingface.co/datasets/mjuicem/StreamingBench/resolve/main/StreamingBench/Real_Time_Visual_Understanding.csv",
         "ovo/ovo_bench_new.json": "https://raw.githubusercontent.com/JoeLeelyf/OVO-Bench/c34093f9a072d93f9e1c6b923446dfba71f4528e/data/ovo_bench_new.json",
     }
+    import sys
+    sys.path.insert(0, str(base))
+    from scripts.questions import OVO_DIGEST, questions, path as video_path
+    from scripts.streamingbench import DIGEST
+    hashes = {"sb/questions.csv": DIGEST, "ovo/ovo_bench_new.json": OVO_DIGEST}
     for name, url in urls.items():
         path = store / "data" / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["curl", "-fsSL", "--retry", "3", url, "-o", path], check=True)
+        if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == hashes[name]:
+            continue
+        tmp = path.with_suffix(".part")
+        subprocess.run(["curl", "-fsSL", "--max-time", "120", "--retry", "3", url, "-o", tmp], check=True)
+        if hashlib.sha256(tmp.read_bytes()).hexdigest() != hashes[name]:
+            raise ValueError(f"Unexpected annotation digest for {name}")
+        tmp.replace(path)
     for source in sources:
-        run("scripts/fetch_videos.py", source, "--workers", "4")
+        # fetch_videos publishes each file atomically after checking its size.
+        paths = {video_path(q) for q in questions(source)}
+        missing = sum(not p.is_file() or not p.stat().st_size for p in paths)
+        print(f"{source}: {len(paths) - missing}/{len(paths)} videos cached", flush=True)
+        if missing:
+            run("scripts/fetch_videos.py", source, "--workers", "4")
         volume.commit()
     run("-c", """from streamvl.engine import MODEL, REVISION
 from huggingface_hub import snapshot_download
-snapshot_download(MODEL, revision=REVISION)
+try:
+    from transformers import AutoProcessor
+    AutoProcessor.from_pretrained(MODEL, revision=REVISION, local_files_only=True)
+    import json
+    from pathlib import Path
+    root = Path(snapshot_download(MODEL, revision=REVISION, local_files_only=True))
+    index = root / "model.safetensors.index.json"
+    shards = set(json.loads(index.read_text())["weight_map"].values()) if index.exists() else {"model.safetensors"}
+    if not all((root / name).is_file() for name in shards):
+        raise FileNotFoundError("missing model weights")
+    print("Cached processor and weights found")
+except (OSError, ValueError):
+    snapshot_download(MODEL, revision=REVISION)
 from scripts.questions import questions, path
 for s, n in [('sb101',198),('ovo',953)]:
     items = questions(s)
@@ -56,6 +85,7 @@ for s, n in [('sb101',198),('ovo',953)]:
               memory=32768, timeout=21600, max_containers=1, scaledown_window=2)
 def evaluate(commit: str, full: bool):
     volume.reload()
+    os.environ["HF_HUB_OFFLINE"] = "1"
     run("-c", "import torch; print(torch.cuda.get_device_name(), torch.__version__)")
     out = store / "results" / commit
     out.mkdir(parents=True, exist_ok=True)
@@ -79,6 +109,16 @@ def evaluate(commit: str, full: bool):
         volume.commit()
 
 
+@app.function(image=image, timeout=30600, cpu=0.125, memory=512, scaledown_window=2)
+def pipeline(commit: str, full: bool):
+    # The CLI waits on a single remote call. Both child calls are made on Modal.
+    print(f"Preparing {commit}", flush=True)
+    prepare.remote()
+    print("CPU staging complete. Starting baseline validation.", flush=True)
+    evaluate.remote(commit, full)
+    print(f"Finished. Results in /results/{commit}", flush=True)
+
+
 @app.local_entrypoint()
 def main(full: bool = False):
     if os.environ.get("MODAL_PROFILE") != "eventual" or os.environ.get("MODAL_ENVIRONMENT") != "dev-colin":
@@ -86,5 +126,4 @@ def main(full: bool = False):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain"]).strip():
         raise RuntimeError("Commit source changes before starting a run")
-    prepare.remote()
-    evaluate.remote(commit, full)
+    pipeline.remote(commit, full)
