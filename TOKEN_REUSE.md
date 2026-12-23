@@ -38,7 +38,7 @@ Harness `a600b93`. With reuse off, choices, letter scores and free-form answers 
 | Cosine 0.95 | 85.5% | 0.0 (-0.7 to +0.6) | 25.4% | 0.840 | 0.11 |
 | Cosine 0.90 | 85.2% | -0.2 (-1.0 to +0.5) | 35.8% | 0.723 | 0.20 |
 | Cosine 0.80 | 84.5% | -0.9 (-1.96 to 0.0) | 51.1% | 0.551 | 0.35 |
-| Random, matched to 0.80 | 85.5% | 0.0 (-1.4 to +1.5) | 51.1% | 0.551 | 0.53 |
+| Random, matched to 0.80 | 85.5% | 0.0 (-1.5 to +1.5) | 51.1% | 0.551 | 0.53 |
 | First group only | 60.2% | -25.2 (-35.0 to -15.3) | 99.4% | 0.007 | 1.08 |
 
 1. All four thresholds rule out a loss beyond 2 points. 0.80 does so only just, and lowers the probability given to the right option by 0.8 points (0.1 to 1.5).
