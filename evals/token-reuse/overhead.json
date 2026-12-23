@@ -1,0 +1,19 @@
+{
+ "cosine: compare, choose and merge": {
+  "median_ms": 0.04267995245754719,
+  "p95_ms": 0.048959976993501186
+ },
+ "cosine: also gather fresh tokens and copy them and the mask to the CPU": {
+  "median_ms": 0.10289996862411499,
+  "p95_ms": 0.11708098463714123
+ },
+ "random: choose and merge": {
+  "median_ms": 0.01853005960583687,
+  "p95_ms": 0.01995998900383711
+ },
+ "synchronize only": {
+  "median_ms": 0.0019499566406011581,
+  "p95_ms": 0.0019900035113096237
+ },
+ "state_bytes": 1126400
+}

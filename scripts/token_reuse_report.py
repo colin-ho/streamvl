@@ -43,7 +43,7 @@ def load(files):
     for t in THRESHOLDS:
         seeds = [answers[random_name(t, s)] for s in SEEDS]
         answers[mean_random(t)] = {i: {**seeds[0][i], **{
-            k: float(np.mean([s[i][k] for s in seeds])) for k in ("score", "p_right", "changed")}} for i in ids}
+            k: float(np.mean([s[i][k] for s in seeds])) for k in ("score", "p_right", "changed")}} for i in answers[OFF]}
     return answers, streams
 
 
@@ -193,7 +193,24 @@ def tip(name, s):
     return text + (f"|{fmt(s['vs_baseline']['all'])} points vs baseline" if "vs_baseline" in s else "")
 
 
-def accuracy_chart(S, value, x, xticks, xlabel, reverse=False):
+def frame_rates(file, answers):
+    """Accuracy of plain lower frame rates on the same questions, from the earlier pilot."""
+    short, scores = {"_".join(i.split("_")[-2:]): i for i in answers[OFF]}, defaultdict(dict)
+    for r in map(json.loads, file.open()):
+        if r.get("fps") in (.25, .5, 1) and "score" in r:
+            i = short[r["id"]]
+            scores[r["fps"]][i] = {**answers[OFF][i], "score": r["score"]}
+    out = {}
+    for fps, rows in sorted(scores.items()):
+        assert set(rows) == set(answers[OFF])
+        out[f"{fps:g} fps"] = dict(
+            accuracy=interval(rows, None), sent_bytes_per_second=fps / 2 * 220 * 5120,
+            vs_baseline=interval(rows, answers[OFF]),
+            cosine_minus_this={f"{t:.2f}": interval(answers[cosine_name(t)], rows) for t in THRESHOLDS})
+    return out
+
+
+def accuracy_chart(S, value, x, xticks, xlabel, rates=None):
     lows = [s["accuracy"]["mean"] for s in S.values()]
     bottom = math.floor(min(lows) / 10) * 10
     p = Plot(x, (bottom, 100), xticks, [(v, f"{v}%") for v in range(bottom, 101, 10)], xlabel,
@@ -205,13 +222,19 @@ def accuracy_chart(S, value, x, xticks, xlabel, reverse=False):
         p.line([(value(S[n]), S[n]["accuracy"]["mean"]) for n in names], cls)
         for n in names[1:]:
             p.dot(value(S[n]), S[n]["accuracy"]["mean"], cls, tip(n, S[n]))
+    if rates:
+        points = [(r["sent_bytes_per_second"] / 1e6, r["accuracy"]["mean"], n) for n, r in rates.items()]
+        p.line([q[:2] for q in points] + [(value(base), base["accuracy"]["mean"])], "soft")
+        for x_, y_, n in points:
+            p.dot(x_, y_, "soft", f"{y_:.1f}% correct|plain {n}|{x_:.2f} MB per second of video")
+            p.label(x_, y_, n, dy=24)
     first = S[FIRST]
     p.dot(value(first), first["accuracy"]["mean"], "s3", tip(FIRST, first))
     p.dot(value(base), base["accuracy"]["mean"], "ink", tip(OFF, base))
     for t in THRESHOLDS:
         s = S[cosine_name(t)]
         below = S[mean_random(t)]["accuracy"]["mean"] > s["accuracy"]["mean"]
-        p.label(value(s), s["accuracy"]["mean"], f"{t:.2f}", dy=22 if below else -12)
+        p.label(value(s), s["accuracy"]["mean"], f"{t:.2f}", dy=22 if below and not rates else -14)
     return p.svg("Accuracy against " + xlabel.lower())
 
 
@@ -281,7 +304,7 @@ svg{width:100%;height:auto;display:block}svg text{font-size:12px;fill:var(--soft
 .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.whisker{stroke-width:2}
 .dot{stroke:var(--bg);stroke-width:2}.hit{fill:transparent}.mark:focus{outline:none}.mark:focus .dot,.mark:hover .dot{stroke:var(--ink)}
 .line.s1,.whisker.s1{stroke:var(--s1)}.line.s2,.whisker.s2{stroke:var(--s2)}.dot.s1,i.s1{fill:var(--s1);background:var(--s1)}
-.dot.s2,i.s2{fill:var(--s2);background:var(--s2)}.dot.s3,i.s3{fill:var(--s3);background:var(--s3)}.dot.ink,i.ink{fill:var(--ink);background:var(--ink)}
+.dot.s2,i.s2{fill:var(--s2);background:var(--s2)}.line.soft{stroke:var(--soft)}.dot.soft,i.soft{fill:var(--soft);background:var(--soft)}.dot.s3,i.s3{fill:var(--s3);background:var(--s3)}.dot.ink,i.ink{fill:var(--ink);background:var(--ink)}
 .line.o0{stroke:var(--o0)}.line.o1{stroke:var(--o1)}.line.o2{stroke:var(--o2)}.line.o3{stroke:var(--o3)}
 .dot.o0,i.o0{fill:var(--o0);background:var(--o0)}.dot.o1,i.o1{fill:var(--o1);background:var(--o1)}
 .dot.o2,i.o2{fill:var(--o2);background:var(--o2)}.dot.o3,i.o3{fill:var(--o3);background:var(--o3)}
@@ -302,7 +325,7 @@ addEventListener('focusout',()=>tip.style.display='none');
 """
 
 
-def report(S, answers, cost, text):
+def report(S, answers, cost, text, rates):
     main = [n for n in S]
     pct = lambda d: f"{d['mean']:.1f}%"
     results = table(
@@ -346,8 +369,8 @@ def report(S, answers, cost, text):
 {accuracy_chart(S, lambda s: 100*s['reused'], (0, 100*top), [(v, f'{v}%') for v in range(0, int(100*top)+1, 20)], 'Visual tokens reused')}
 <h2>Cosine reuse against random reuse</h2>{legend(("s1", "Cosine reuse"), ("s2", "Random reuse, same number of tokens in every group"))}
 {difference_chart(S)}<p class="note">Bars are 95% bootstrap intervals over videos.</p>{paired}
-<h2>Accuracy against bytes sent</h2>{lines}
-{accuracy_chart(S, lambda s: s['sent_bytes_per_second']/1e6, (0, 1.2), [(v/10, f'{v/10:.1f}') for v in range(0, 13, 2)], 'MB per second of video')}
+<h2>Accuracy against bytes sent</h2>{lines + (legend(("soft", "Plain lower frame rate, from the earlier pilot")) if rates else "")}
+{accuracy_chart(S, lambda s: s['sent_bytes_per_second']/1e6, (0, 1.2), [(v/10, f'{v/10:.1f}') for v in range(0, 13, 2)], 'MB per second of video', rates)}
 <p class="note">Raw BF16 fresh tokens plus a 28-byte bitmap per group. Everything sent is {raw:.2f} MB per second.</p>
 <h2>All policies</h2>{results}
 <h2>Current and recall questions</h2>{kinds}
@@ -366,17 +389,19 @@ def main():
     p.add_argument("files", type=Path, nargs="+")
     p.add_argument("--overhead", type=Path)
     p.add_argument("--text", type=Path, help="JSON with title, lead, cost and end, as HTML")
+    p.add_argument("--rates", type=Path, help="recorded frame-rate pilot on the same questions")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     answers, streams = load(a.files)
     S = summarize(answers, streams)
     cost = json.loads(a.overhead.read_text()) if a.overhead else None
+    rates = frame_rates(a.rates, answers) if a.rates else None
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "summary.json").write_text(json.dumps(dict(policies=S, overhead=cost), indent=1) + "\n")
+    (a.out / "summary.json").write_text(json.dumps(dict(policies=S, overhead=cost, frame_rates=rates), indent=1) + "\n")
     text = dict(title="Visual token reuse", lead="", cost="", end="")
     if a.text:
         text.update(json.loads(a.text.read_text()))
-    (a.out / "report.html").write_text(report(S, answers, cost, text))
+    (a.out / "report.html").write_text(report(S, answers, cost, text, rates))
     for n, s in S.items():
         d = s.get("vs_baseline", {}).get("all")
         print(f"{n:<28}{s['accuracy']['mean']:6.1f}  cur {s['current']['mean']:5.1f} rec {s['recall']['mean']:5.1f}"

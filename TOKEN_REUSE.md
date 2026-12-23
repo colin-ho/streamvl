@@ -26,3 +26,46 @@ Written before any policy was scored.
 4. Current and recall questions are reported separately, as exploratory. So are the probability given to the right option and the share of single choices that change, which are more sensitive than accuracy.
 
 Nothing is tuned on the result. Eight main intervals are reported without correction.
+
+## Results, 2026-12-22
+
+Harness `a600b93`. With reuse off, choices, letter scores and free-form answers matched the recorded 2 fps run on all 110 questions. Open [report.html](evals/token-reuse/report.html) for charts, token ages and per-question scores.
+
+| Policy | Correct | vs baseline, 95% interval | Tokens reused | MB per second | Relative L2 |
+|---|---|---|---|---|---|
+| Baseline | 85.5% | - | 0% | 1.126 | 0 |
+| Cosine 0.99 | 85.7% | +0.2 (0.0 to +0.7) | 11.0% | 1.003 | 0.03 |
+| Cosine 0.95 | 85.5% | 0.0 (-0.7 to +0.6) | 25.4% | 0.840 | 0.11 |
+| Cosine 0.90 | 85.2% | -0.2 (-1.0 to +0.5) | 35.8% | 0.723 | 0.20 |
+| Cosine 0.80 | 84.5% | -0.9 (-1.96 to 0.0) | 51.1% | 0.551 | 0.35 |
+| Random, matched to 0.80 | 85.5% | 0.0 (-1.4 to +1.5) | 51.1% | 0.551 | 0.53 |
+| First group only | 60.2% | -25.2 (-35.0 to -15.3) | 99.4% | 0.007 | 1.08 |
+
+1. All four thresholds rule out a loss beyond 2 points. 0.80 does so only just, and lowers the probability given to the right option by 0.8 points (0.1 to 1.5).
+2. **Cosine never beat random reuse at the same rate.** The differences were +0.2, +0.1, 0.0 and -0.9 points, all with intervals that include zero.
+3. Reuse varies by video: 22% to 70% at 0.80.
+4. The policy costs 0.04 ms per group, or 0.10 ms if fresh tokens and the bitmap are also copied to the CPU.
+5. Added after seeing the results: plain 1 fps sends 0.563 MB per second and scored 82.5%. Cosine 0.80 is 2.0 points higher (-0.2 to +4.6), which is not conclusive.
+
+## Limits
+
+- Reuse saves neither vision nor language-model work here. Only estimated bytes fall, and the source H.264 files are a median 43 KB per second.
+- These questions may rarely depend on one small detail at one moment, so scattered staleness may be under-tested. Accuracy moved on 6 questions at 0.80.
+- Random matches the number of tokens reused per group, not their age. Its longest stale stretch was 43 s, against 211 s for cosine.
+- One model, resolution and pass, with no correction for multiple comparisons.
+
+## Recommendation
+
+Do not build a cosine codec yet. Confirm on the 1,151 independent questions with choices fixed in advance: cosine 0.90 and 0.80, random matched to 0.80, and a control that delivers every second group whole and repeats it once. If cosine cannot beat both controls there, drop token selection and return to sampling and refresh. At the speed measured here this takes about 42 minutes per policy, or 2.8 hours.
+
+## Reproduce
+
+Needs the development videos in `data/sb` (see [STREAMINGBENCH.md](STREAMINGBENCH.md)). About 50 minutes on an RTX 5090. Two shards ran at once, which was no faster.
+
+```sh
+uv run scripts/token_reuse.py --out results/token-reuse.jsonl
+uv run scripts/token_reuse.py --out results/token-reuse.jsonl --validate evals/refresh-sb201.jsonl
+uv run scripts/token_reuse.py --overhead evals/token-reuse/overhead.json
+uv run scripts/token_reuse_report.py evals/token-reuse/results.jsonl --overhead evals/token-reuse/overhead.json \
+  --rates evals/streamingbench-dev201.jsonl --text evals/token-reuse/text.json --out evals/token-reuse
+```
