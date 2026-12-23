@@ -116,3 +116,27 @@ Runs append one video at a time and resume where they stopped. OVO-Bench is CC B
 - Two OVO-Bench questions are asked after their video ends and were dropped after downloading, before scoring. 91 more are on OpenEQA scans stored at 1 frame/s, where the two frames of a refresh pair can be the same image.
 - Dropping files over 500 MB removes 54 questions, mostly long game videos.
 - Refresh changes two things at once: newer frames, and one more pair. This comparison cannot separate them.
+
+## Accuracy-only evaluation
+
+For 2 FPS multiple-choice accuracy without free-form generation, use a separate
+output file per dataset. For example, run
+
+```sh
+uv run python scripts/refresh_eval.py sb101 --mc-only --out results/mc-sb101.jsonl
+```
+
+This retains causal frame sampling, language state updates, the full set of
+answer rotations, raw letter logits, selected answers and scores. It skips
+the three throwaway generation warm-ups per video and the free-form answer
+per question. Use the original mode for TTFT, decode timing or free-form
+answer comparisons. The existing four reuse policies already skip generation.
+
+To compare both paths, use a GPU with the development data staged and run
+`uv run python scripts/mc_check.py`. The script warms up outside the timed
+region, then evaluates the first two sorted videos from each dataset with
+both paths. It alternates order by dataset. Each measurement includes model
+initialization, decoding the input video and writing results. It fails if
+the question IDs, raw logits, chosen answers, correctness, scores, pair counts
+or history lengths change. The timings are a small smoke test, not a projection
+for all 398 videos.
