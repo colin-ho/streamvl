@@ -115,7 +115,7 @@ class MemorySession(VideoSession):
             self.memory_start = wanted[0]
         self._append([self.stamp(p) for p in wanted], [self.pairs[p] for p in wanted])
 
-    def _append(self, stamps, embeddings):
+    def _append(self, stamps, embeddings, *, keep_visual=None):
         text = "".join(self.pair_text(s) for s in stamps)
         if self.state.length == 0:
             text = self._head + text
@@ -128,9 +128,23 @@ class MemorySession(VideoSession):
         positions, delta = core.get_rope_index(
             ids, video_grid_thw=torch.tensor([[len(stamps), *self.grid]]),
             mm_token_type_ids=is_video.int() * VISION_TOKEN_TYPE)
+        advance = ids.shape[1] + delta.item()
+        visual = torch.cat(embeddings)
+        if keep_visual is not None:
+            # Compute dense coordinates first. Only the physical prefix shrinks.
+            keep = keep_visual.flatten().to(device="cpu", dtype=torch.bool)
+            if keep.numel() != len(visual) or keep.numel() != int(is_video.sum()):
+                raise ValueError("one decision required per visual token")
+            take = ~is_video
+            take[is_video] = keep
+            cols = take[0].nonzero().flatten()
+            ids = ids.index_select(-1, cols)
+            positions = positions.index_select(-1, cols)
+            is_video = is_video.index_select(-1, cols)
+            visual = visual.index_select(0, keep.nonzero().flatten().to(visual.device))
         embeds = core.get_input_embeddings()(ids.to("cuda"))
-        embeds[is_video.to("cuda")] = torch.cat(embeddings).to(embeds.dtype)
-        self.state.extend(embeds, positions.to("cuda"), ids.shape[1] + delta.item())
+        embeds[is_video.to("cuda")] = visual.to(embeds.dtype)
+        self.state.extend(embeds, positions.to("cuda"), advance)
 
     def _require_persistent(self):
         if self._fresh is not None:
