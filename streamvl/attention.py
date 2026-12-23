@@ -21,7 +21,7 @@ def long_history_attention(module, query, key, value, attention_mask, scaling=No
     new, total = query.shape[2], key.shape[2]
     if attention_mask is not None:
         raise ValueError("this attention is always causal and takes no mask")
-    if new == 1 or new == total:  # SDPA already uses Flash here
+    if new == 1 or new == total:  # Let SDPA select the backend.
         return sdpa_attention_forward(module, query, key, value, None, scaling=scaling, **kwargs)
     # Lower right: new token i sees all history and new tokens up to i. SDPA's own
     # is_causal means upper left, which would hide the history.

@@ -52,7 +52,7 @@ and head dimension, and a 4,096-entry KV buffer. Alternate default
 dispatch and forced FlashAttention on new prefix sizes, check the actual
 operator with the CPU profiler, then test nonempty history. This isolates
 the attention operation. It does not measure model quality or prove
-end-to-end speedup. Use a separate approved allocation for this probe.
+end-to-end speedup. This probe ran separately.
 
 ## Findings
 
@@ -92,3 +92,43 @@ Across eight warmed videos, fresh vs cosine omission prefill took
 12.698 vs 12.504 s, total 40.513 vs 40.911 s. Omission won on four
 videos and lost on four. Removing startup cost alone is unlikely to
 produce a meaningful end-to-end win at these lengths.
+
+## Backend result
+
+The [isolated probe](https://modal.com/apps/eventual-inc/dev-colin/ap-SFm8SpTF0Pjpncu2sVbtaq)
+reproduced the delay specifically in **cuDNN attention**. The profiler
+recorded cuDNN for every automatic empty-history case and FlashAttention
+for all three cached-history cases. Single-call synchronized milliseconds
+on synthetic BF16 inputs are below. Inputs match across backends for each
+length. See [all 23 observations](evals/attention-probe-h100.jsonl).
+
+| New tokens | History | Selection | First call in pair (ms) | Immediate repeat (ms) |
+|---:|---:|---|---:|---:|
+| 625 | 0 | Auto, cuDNN | 822.130 | 0.155 |
+| 625 | 0 | Forced Flash | 0.107 | 0.080 |
+| 625 | 916 | Auto, Flash | 0.355 | 0.199 |
+| 627 | 0 | Forced Flash first | 0.104 | 0.080 |
+| 627 | 0 | Auto, cuDNN next | 822.258 | 0.162 |
+| 633 | 0 | Forced cuDNN first | 769.729 | 0.155 |
+| 633 | 0 | Auto, cuDNN next | 0.126 | 0.061 |
+
+Forcing Flash first did not warm cuDNN on 627 or 641 tokens. Forcing
+cuDNN first moved the delay to the forced call on 633 and 653, leaving
+auto selection fast. Flash also had startup costs (18.8 and 13.3 ms on
+its first two lengths). These timings isolate backend first-use work.
+They cannot distinguish internal plan construction from kernel compilation.
+
+The dense prefix is usually 916 tokens and pays once. Sparse first
+prefixes vary, so the first policy encounters more new lengths. Its
+matched control reuses the same length. These timings are per attention
+call, not per video. Repeat outputs were stable within each pair. Between
+backends relative L2 differences reached 0.00155 on synthetic attention
+outputs. Test answer parity and wall time on real video before adopting
+a backend override. No serving or evaluation behavior changed.
+
+Commit 4f41b94, H100 80GB HBM3, PyTorch 2.11.0+cu128, 16 query heads,
+4 KV heads, dimension 256. The paid command was
+`MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_probe.py::probe`.
+One H100, 270 s timeout within 5 minutes authorized, no retries,
+read-only input volume. The app ran 32 s on 23 December 2026 and stopped
+with zero tasks (approximately $0.04 GPU credits by app lifetime).
