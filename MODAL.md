@@ -2,6 +2,12 @@
 
 Follow the [rented GPU guidelines](GPU_RUNS.md) for each run.
 
+New runs use [four-group prefill](BATCH_EVAL.md) for both the independent
+2 fps multiple-choice baseline and every policy. Validation compares
+correctness by rotation, logits and scores. For the original one-group
+confirmation with free-form checks, use the pinned `compute/modal` branch
+and its original launcher. Never resume a historical job with new defaults.
+
 Use the eventual profile (workspace eventual-inc) and dev-colin. Check the
 profile and running apps before launching. Use one writer per volume.
 The wrapper requires the Modal CLI on PATH (tested locally with 1.7.1).

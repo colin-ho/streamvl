@@ -5,6 +5,11 @@ from pathlib import Path
 import shutil
 import time
 
+if __package__:
+    from .prefill_chunks import check_size
+else:
+    from prefill_chunks import check_size
+
 POLICIES = ("cosine 0.90", "cosine 0.80", "random 0.80 seed 0", "every 2nd group")
 
 
@@ -12,11 +17,13 @@ def recover(output, reference, commit, source, expected):
     groups = defaultdict(list)
     seen = set()
     revisions = set()
+    size = None
     with reference.open() as f:
         for line in f:
             r = json.loads(line)
+            size = check_size(r, size)
             if (r["strategy"] != "2 fps" or r["source"] != source or r["commit"] != commit
-                    or r["id"] in seen or "said" not in r):
+                    or r["id"] in seen or ("said" not in r and not r.get("mc_only"))):
                 raise ValueError("incompatible baseline")
             seen.add(r["id"])
             revisions.add(r["revision"])
@@ -37,6 +44,7 @@ def recover(output, reference, commit, source, expected):
                     raise ValueError("unexpected interior corruption")
                 break
             row = json.loads(line)
+            check_size(row, size)
             if (finished >= len(videos) or row["video"] != videos[finished]
                     or row["commit"] != commit or row["revision"] not in revisions):
                 raise ValueError("unexpected video order or revision")

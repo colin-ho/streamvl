@@ -99,7 +99,7 @@ def evaluate(commit: str, full: bool):
         for s, ref in zip(sources, refs):
             print(f"Checking H100 baseline parity on {s}", flush=True)
             sample = out / f"check-{s}.jsonl"
-            run("scripts/refresh_eval.py", s, "--fast-only", "--limit", "2",
+            run("scripts/refresh_eval.py", s, "--mc-only", "--limit", "2",
                 "--out", out / f"reference-check-{s}.jsonl")
             run(script, s, "--policies", "off", "--limit", "2", "--out", sample)
             volume.commit()
@@ -107,7 +107,7 @@ def evaluate(commit: str, full: bool):
         if full:
             for s, ref in zip(sources, refs):
                 print(f"Recording H100 baseline for {s}", flush=True)
-                run("scripts/refresh_eval.py", s, "--fast-only", "--out", ref)
+                run("scripts/refresh_eval.py", s, "--mc-only", "--out", ref)
                 volume.commit()
             for s, file in zip(sources, files):
                 run("scripts/check_resume.py", out, commit, s)

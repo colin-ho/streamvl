@@ -23,7 +23,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 import torch
 import torch.nn.functional as F
-from scripts.prefill_chunks import chunks, append_group_batch
+from scripts.prefill_chunks import DEFAULT_PREFILL, check_size, offline_size, chunks, append_group_batch
 
 THRESHOLDS = (.99, .95, .90, .80)
 SEEDS = (0, 1, 2)
@@ -127,7 +127,7 @@ def plan(fresh, video, policies="pilot"):
         yield name, *rebuild(fresh, choose)
 
 
-def evaluate(items, output, note, policies, *, timer=None, engine=None, prefill_groups=1):
+def evaluate(items, output, note, policies, *, timer=None, engine=None, prefill_groups=DEFAULT_PREFILL):
     import numpy as np
     from accuracy import REVISION, SHORT, Engine, MemorySession, Scorer
     from refresh_eval import decode
@@ -138,14 +138,12 @@ def evaluate(items, output, note, policies, *, timer=None, engine=None, prefill_
     groups = defaultdict(list)
     for q in sorted(items, key=lambda q: q["time"]):
         groups[q["video"]].append(q)
-    if prefill_groups not in (1, 4):
-        raise ValueError("prefill_groups must be 1 or 4")
+    prefill_groups = offline_size(prefill_groups)
     done = set()
     if output.exists():
         with output.open() as f:
             for row in map(json.loads, f):
-                if row.get("prefill_groups", 1) != prefill_groups:
-                    raise ValueError("cannot mix prefill sizes in one output")
+                check_size(row, prefill_groups)
                 done.add(row["video"])
     todo = [v for v in sorted(groups) if v not in done]
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -197,7 +195,7 @@ def evaluate(items, output, note, policies, *, timer=None, engine=None, prefill_
                 row = {k: q[k] for k in ("id", "source", "video", "time", "kind", "task")}
                 row.update(policy=name, score=got["score"], letter_logits=got["letter_logits"],
                            right=[c == q["answer"] for c in got["chosen"]], groups=seen, **checks(seen))
-                if name == OFF:  # free-form text, only to compare with the recorded baseline
+                if name == OFF and prefill_groups == 1:  # free-form text, only to compare with the recorded baseline
                     row["said"] = session.ask_memory(prompt + SHORT, 32, clock=False).text
                 answers.append(row)
                 if timer:
@@ -280,7 +278,13 @@ def validate(output, recorded):
         raise SystemExit("no reuse-off rows")
     if os.environ.get("STREAMVL_COMMIT") and sorted(r["id"] for r in new) != sorted(old):
         raise SystemExit("sample question IDs differ from reference")
-    for key in ("right", "letter_logits", "said", "score"):
+    size = check_size(new[0])
+    for row in [*new, *old.values()]:
+        check_size(row, size)
+    keys = ["right", "letter_logits", "score"]
+    if not all(r.get("mc_only", False) for r in old.values()):
+        keys.append("said")
+    for key in keys:
         bad = [r["id"] for r in new if r[key] != old[r["id"]][key]]
         print(f"{key}: {len(new)-len(bad)}/{len(new)} questions identical", bad[:5])
         if bad:
@@ -325,7 +329,7 @@ def overhead(repeats=2000):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("source", nargs="?", default="sb201", choices=("sb201", "sb101", "ovo"))
-    p.add_argument("--prefill-groups", type=int, choices=(1, 4), default=1,
+    p.add_argument("--prefill-groups", type=int, choices=(1, 4), default=DEFAULT_PREFILL,
                    help="maximum groups per offline LM append, stopping at each question")
     p.add_argument("--policies", choices=POLICIES, default="pilot")
     p.add_argument("--out", type=Path, default=ROOT / "results/token-reuse.jsonl",

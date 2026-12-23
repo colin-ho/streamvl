@@ -4,6 +4,9 @@ How much temporal redundancy in post-merger visual embeddings can be used withou
 
 This is a research harness. It does not touch the engine, saves no language-model work, and sends nothing over a network.
 
+To reproduce this historical pilot, use single-group prefill as shown below.
+New accuracy runs use [four groups](BATCH_EVAL.md) by default.
+
 ## Method
 
 - Qwen3.5-4B, 2 fps, 640 × 352, 220 tokens per pair of frames ("group"), one group per second. The 110 StreamingBench development questions (40 videos). No other set is used.
@@ -75,8 +78,8 @@ Random matches cosine 0.80 exactly in tokens reused. The every-second-group cont
 Needs the development videos in `data/sb` (see [STREAMINGBENCH.md](STREAMINGBENCH.md)). About 50 minutes on an RTX 5090. Two shards ran at once, which was no faster.
 
 ```sh
-uv run scripts/token_reuse.py --out results/token-reuse.jsonl
-uv run scripts/token_reuse.py --out results/token-reuse.jsonl --validate evals/refresh-sb201.jsonl
+uv run scripts/token_reuse.py --prefill-groups 1 --out results/token-reuse.jsonl
+uv run scripts/token_reuse.py --prefill-groups 1 --out results/token-reuse.jsonl --validate evals/refresh-sb201.jsonl
 uv run scripts/token_reuse.py --overhead evals/token-reuse/overhead.json
 uv run scripts/token_reuse_report.py evals/token-reuse/results.jsonl --overhead evals/token-reuse/overhead.json \
   --rates evals/streamingbench-dev201.jsonl --text evals/token-reuse/text.json --out evals/token-reuse

@@ -63,7 +63,7 @@ def worker(root, commit, i):
     out = root / f"ovo-{i}.jsonl"
     done = recover(out, ref, commit, "ovo", len(items))
     if done != len(videos):
-        evaluate(items, out, commit, "confirm")
+        evaluate(items, out, commit, "confirm", prefill_groups=1)
     if recover(out, ref, commit, "ovo", len(items)) != len(videos):
         raise ValueError("incomplete shard")
 

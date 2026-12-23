@@ -25,7 +25,7 @@ def main(out):
         print("Starting", name, flush=True)
         start = perf_counter()
         evaluate([min(sb, key=lambda q: q["time"])] if name == "warmup" else items,
-                 out / name, "profile", "confirm", engine=engine,
+                 out / name, "profile", "confirm", engine=engine, prefill_groups=1,
                  timer=timer if name == "profile" else None)
         torch.cuda.synchronize()
         durations[name] = perf_counter() - start

@@ -38,3 +38,11 @@ class Recovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 recover(*self.args)
             self.assertEqual(self.output.read_text(), invalid)
+
+    def test_batched_accuracy_reference(self):
+        self.ref.write_text(self.ref.read_text().replace('"said": ""', '"mc_only": true, "prefill_groups": 4'))
+        self.output.write_text(self.videos[0])
+        with self.assertRaises(ValueError):
+            recover(*self.args)
+        self.output.write_text(self.videos[0].replace('"abc"', '"abc", "prefill_groups": 4'))
+        self.assertEqual(recover(*self.args), 1)

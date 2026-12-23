@@ -11,6 +11,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from scripts.prefill_chunks import check_size
 from scripts.token_reuse import FIRST, OFF, SEEDS, THRESHOLDS, cosine_name, random_name
 
 MARGIN = -2.0
@@ -18,10 +19,12 @@ mean_random = "random {:.2f}, mean of seeds".format
 
 
 def load(files):
+    size = None
     answers, streams = defaultdict(dict), defaultdict(dict)
     for file in files:
         for line in file.open():
             r = json.loads(line)
+            size = check_size(r, size)
             if r["type"] == "stream":
                 streams[r["policy"]][r["video"]] = r
                 continue

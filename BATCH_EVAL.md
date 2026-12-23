@@ -1,8 +1,25 @@
 # Four-group prefill in the offline evaluator
 
-The default is still one temporal group per LM append. Opt in with
-`--prefill-groups 4` on `scripts/token_reuse.py` and use a separate
-`--out` file. Each append includes up to four groups already available at
+New offline accuracy runs default to four groups in both
+`scripts/token_reuse.py` and `scripts/refresh_eval.py --mc-only`.
+Use `--prefill-groups 1` on both for the reference implementation.
+Always use separate output files per setting. Generation and latency
+measurements still use one group. Unmarked historical rows count as
+single-group. The original sharded confirmation and stage profile are
+pinned to one group.
+
+For a fresh paired development run with cached data, these commands work.
+
+```sh
+uv run scripts/refresh_eval.py sb101 --mc-only --out results/ref4.jsonl
+uv run scripts/token_reuse.py sb101 --policies confirm --out results/policies4.jsonl
+```
+
+The Modal confirmation launcher checks exact choice logits and scores
+between the fresh reference and reuse-off path on two videos per source
+before proceeding.
+
+Each append includes up to four groups already available at
 the next question. For example, questions at 6 and 11 seconds get appends
 of 4 + 2, then 4 + 1. Two questions at the same instant share the same
 video state. The model never sees a future group. The vision encoder still

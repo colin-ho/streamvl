@@ -11,6 +11,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from scripts.prefill_chunks import check_size
 from scripts.token_reuse import HOLD, cosine_name, random_name
 from scripts.token_reuse_report import MARGIN, SCRIPT, STYLE, Plot, fmt, legend, quantile, survival, table
 
@@ -25,12 +26,15 @@ def lines(file):
 
 
 def load(files, baselines):
+    size = None
     answers, streams = defaultdict(dict), defaultdict(list)
     for r in (r for file in baselines for r in lines(file)):
         if r["strategy"] == "2 fps":
+            size = check_size(r, size)
             answers[BASE][r["id"]] = r
     for r in (r for file in files for r in lines(file)):
         if r["policy"] in POLICIES:
+            size = check_size(r, size)
             if r["type"] == "stream":
                 streams[r["policy"]].append(r)
             else:

@@ -28,3 +28,17 @@ class PrefillChunks(unittest.TestCase):
         for indices, features in [(range(1,3), [1,2]), (range(2), [1]), (range(0), [])]:
             with self.assertRaises(ValueError):
                 append_group_batch(Mock(newest=-1), indices, features)
+
+    def test_offline_defaults_and_legacy_rows(self):
+        from scripts.prefill_chunks import check_size, offline_size
+        self.assertEqual(offline_size(), 4)
+        self.assertEqual(offline_size(accuracy_only=False), 1)
+        self.assertEqual(offline_size(1), 1)
+        self.assertEqual(check_size({}), 1)
+        self.assertEqual(check_size({"chunk_size": 4}), 4)
+        with self.assertRaises(ValueError):
+            offline_size(4, accuracy_only=False)
+        with self.assertRaises(ValueError):
+            check_size({}, 4)
+        with self.assertRaises(ValueError):
+            check_size({"chunk_size": 1, "prefill_groups": 4})
