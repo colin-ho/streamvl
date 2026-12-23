@@ -46,7 +46,20 @@ def decode(video, count, out):
     return (time.perf_counter() - start) * 1e3, None
 
 
-def evaluate(items, output, revision_note, fast_only=False):
+def completed_videos(output, mc_only):
+    done = set()
+    if output.exists():
+        with output.open() as f:
+            for line in f:
+                row = json.loads(line)
+                if row.get("mc_only", False) != mc_only:
+                    raise ValueError("cannot mix accuracy-only and generation runs in one file")
+                done.add(row["video"])
+    return done
+
+
+def evaluate(items, output, revision_note, fast_only=False, mc_only=False):
+    fast_only = fast_only or mc_only
     import numpy as np
     import torch
     from accuracy import REVISION, SHORT, Engine, MemorySession, Scorer
@@ -55,7 +68,7 @@ def evaluate(items, output, revision_note, fast_only=False):
     groups = defaultdict(list)
     for q in sorted(items, key=lambda q: q["time"]):
         groups[q["video"]].append(q)
-    done = {json.loads(l)["video"] for l in output.open()} if output.exists() else set()
+    done = completed_videos(output, mc_only)
     todo = [v for v in sorted(groups) if v not in done]
     output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -73,10 +86,11 @@ def evaluate(items, output, revision_note, fast_only=False):
             rows.append({**keep, "options": 1 + len(q["wrong"]), "strategy": strategy, **fields,
                          "right": [c == q["answer"] for c in fields["chosen"]]})
 
-        warm = MemorySession(engine, fps=FAST, max_pairs=1)  # discarded: wakes the GPU
-        for _ in range(3):
-            warm.add_pair(warm.newest + 1, grid[:2])
-            warm.ask_memory(SHORT, 8)
+        if not mc_only:  # Only latency measurements need a generation warm-up.
+            warm = MemorySession(engine, fps=FAST, max_pairs=1)
+            for _ in range(3):
+                warm.add_pair(warm.newest + 1, grid[:2])
+                warm.ask_memory(SHORT, 8)
         for q in ([] if fast_only else qs):
             write(q, "no video", **scorer.ask(blind, q, q["question"], blind=True))
         blind.state = None
@@ -94,6 +108,8 @@ def evaluate(items, output, revision_note, fast_only=False):
             def ask(session, **fields):
                 prompt = (f"Question time: {q['time']:g} seconds. Latest video pair: "
                           f"{session.latest_stamp}. {q['question']}")
+                if mc_only:
+                    return dict(mc_only=True, **scorer.ask(session, q, prompt), **fields)
                 said = session.ask_memory(prompt + SHORT, 32, clock=False)
                 return dict(said=said.text, new_tokens=len(said.token_ids), ttft_ms=said.ttft_ms,
                             complete_ms=said.ttft_ms + sum(said.step_ms), step_ms=said.step_ms,
@@ -245,8 +261,14 @@ def main():
     p.add_argument("--out", type=Path, help="appended to, one video at a time; rerun to resume")
     p.add_argument("--limit", type=int, help="only the first N videos")
     p.add_argument("--fast-only", action="store_true", help="only the unmodified 2 fps reference")
+    p.add_argument("--mc-only", action="store_true",
+                   help="2 fps multiple-choice accuracy only, without free-form answers or latency measurements")
     p.add_argument("--summarize", type=Path, nargs="+")
     a = p.parse_args()
+    if a.mc_only:
+        if a.summarize:
+            p.error("--summarize requires generation timing data")
+        a.fast_only = True
     if a.summarize:
         return summary(a.summarize)
     if not a.source or not a.out:
@@ -261,12 +283,14 @@ def main():
     import subprocess
     commit = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True,
                             text=True, cwd=ROOT).stdout.strip()
-    evaluate(items, a.out, os.environ.get("STREAMVL_COMMIT") or commit, a.fast_only)
+    evaluate(items, a.out, os.environ.get("STREAMVL_COMMIT") or commit, a.fast_only, a.mc_only)
     if a.fast_only:
         rows = [json.loads(line) for line in a.out.read_text().splitlines()]
         if (sorted(r["id"] for r in rows) != sorted(q["id"] for q in items)
-                or any(r["strategy"] != "2 fps" or "said" not in r for r in rows)):
+                or any(r["strategy"] != "2 fps" or ("said" in r) == a.mc_only for r in rows)):
             raise ValueError("incomplete or inconsistent 2 fps reference")
+        if a.mc_only:
+            print(f"2 fps MC accuracy: {statistics.mean(r['score'] for r in rows):.2%} ({len(rows)} questions)")
     else:
         summary([a.out])
 
