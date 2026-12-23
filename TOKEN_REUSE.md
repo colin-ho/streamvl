@@ -81,3 +81,15 @@ uv run scripts/token_reuse.py --overhead evals/token-reuse/overhead.json
 uv run scripts/token_reuse_report.py evals/token-reuse/results.jsonl --overhead evals/token-reuse/overhead.json \
   --rates evals/streamingbench-dev201.jsonl --text evals/token-reuse/text.json --out evals/token-reuse
 ```
+
+### H100 confirmation amendment (before any confirmation policy was scored)
+
+On the first two sb101 videos all 40 choices agreed across the RTX 5090
+and H100, but all ten questions had differences in raw logits. The compact
+reference files also lack generated answer text. Keep the old results for
+historical comparison. On Modal use the original refresh harness in 2 fps
+only mode to produce an independent reference on the same H100. Require
+exact equality of choices, logits, generated text and scores with reuse
+disabled on the first two sorted videos from each dataset before running
+the full H100 baseline and the four unchanged policies. Keep the same
+questions, controls, bootstrap and decision thresholds.

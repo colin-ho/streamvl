@@ -219,6 +219,8 @@ def validate(output, recorded):
     new = [r for r in map(json.loads, output.open()) if r.get("policy") == OFF and r["type"] == "answer"]
     if not new:
         raise SystemExit("no reuse-off rows")
+    if os.environ.get("STREAMVL_COMMIT") and sorted(r["id"] for r in new) != sorted(old):
+        raise SystemExit("sample question IDs differ from reference")
     for key in ("right", "letter_logits", "said", "score"):
         bad = [r["id"] for r in new if r[key] != old[r["id"]][key]]
         print(f"{key}: {len(new)-len(bad)}/{len(new)} questions identical", bad[:5])

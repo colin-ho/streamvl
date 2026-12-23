@@ -46,7 +46,7 @@ def decode(video, count, out):
     return (time.perf_counter() - start) * 1e3, None
 
 
-def evaluate(items, output, revision_note):
+def evaluate(items, output, revision_note, fast_only=False):
     import numpy as np
     import torch
     from accuracy import REVISION, SHORT, Engine, MemorySession, Scorer
@@ -77,11 +77,11 @@ def evaluate(items, output, revision_note):
         for _ in range(3):
             warm.add_pair(warm.newest + 1, grid[:2])
             warm.ask_memory(SHORT, 8)
-        for q in qs:
+        for q in ([] if fast_only else qs):
             write(q, "no video", **scorer.ask(blind, q, q["question"], blind=True))
         blind.state = None
 
-        sessions = {fps: MemorySession(engine, fps=fps, max_pairs=1) for fps in (FAST, SLOW)}
+        sessions = {fps: MemorySession(engine, fps=fps, max_pairs=1) for fps in ((FAST,) if fast_only else (FAST, SLOW))}
         spent, counts = {FAST: Counter(), SLOW: Counter()}, {FAST: 0, SLOW: 0}
         for q in qs:
             for fps, session in sessions.items():
@@ -102,8 +102,8 @@ def evaluate(items, output, revision_note):
 
             newest = latest_samples(q["time"], FAST)
             asked += 1
-            for k in range(3):  # rotate the order, so none is always first after ingest
-                strategy = STRATEGIES[(asked + k) % 3]
+            for k in range(1 if fast_only else 3):  # rotate the order, so none is always first after ingest
+                strategy = "2 fps" if fast_only else STRATEGIES[(asked + k) % 3]
                 fps = FAST if strategy == "2 fps" else SLOW
                 session = sessions[fps]
                 last = (2 * counts[fps] - 1) / fps
@@ -144,6 +144,8 @@ def evaluate(items, output, revision_note):
                     waiting[j] = pool.submit(decode, str(path(qs[0])), need, f"{shm}/{j}.npy")
             _, error = waiting[i].result()
             if error:
+                if fast_only:
+                    raise RuntimeError(f"{video}: {error}")
                 failed[video] = error
                 print(f"SKIPPED {video}: {error}", flush=True)
                 continue
@@ -242,6 +244,7 @@ def main():
     p.add_argument("source", nargs="?", choices=("sb201", "sb101", "ovo"))
     p.add_argument("--out", type=Path, help="appended to, one video at a time; rerun to resume")
     p.add_argument("--limit", type=int, help="only the first N videos")
+    p.add_argument("--fast-only", action="store_true", help="only the unmodified 2 fps reference")
     p.add_argument("--summarize", type=Path, nargs="+")
     a = p.parse_args()
     if a.summarize:
@@ -258,8 +261,14 @@ def main():
     import subprocess
     commit = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True,
                             text=True, cwd=ROOT).stdout.strip()
-    evaluate(items, a.out, commit)
-    summary([a.out])
+    evaluate(items, a.out, os.environ.get("STREAMVL_COMMIT") or commit, a.fast_only)
+    if a.fast_only:
+        rows = [json.loads(line) for line in a.out.read_text().splitlines()]
+        if (sorted(r["id"] for r in rows) != sorted(q["id"] for q in items)
+                or any(r["strategy"] != "2 fps" or "said" not in r for r in rows)):
+            raise ValueError("incomplete or inconsistent 2 fps reference")
+    else:
+        summary([a.out])
 
 
 if __name__ == "__main__":

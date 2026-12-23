@@ -21,7 +21,7 @@ image = (modal.Image.debian_slim(python_version="3.12")
          .env({"HF_HOME": "/cache/hf", "PYTHONUNBUFFERED": "1"})
          .add_local_dir("scripts", str(base / "scripts"), ignore=["**/__pycache__/**"])
          .add_local_dir("streamvl", str(base / "streamvl"), ignore=["**/__pycache__/**"]))
-for filename in ("ovo_videos.json", "refresh-ovo.jsonl", "refresh-sb101.jsonl"):
+for filename in ("ovo_videos.json",):
     image = image.add_local_file("evals/" + filename, str(base / "evals" / filename))
 
 
@@ -86,22 +86,31 @@ for s, n in [('sb101',198),('ovo',953)]:
 def evaluate(commit: str, full: bool):
     volume.reload()
     os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["TRITON_CACHE_DIR"] = str(store / "triton-h100")
     run("-c", "import torch; print(torch.cuda.get_device_name(), torch.__version__)")
     out = store / "results" / commit
     out.mkdir(parents=True, exist_ok=True)
-    refs = [base / f"evals/refresh-{s}.jsonl" for s in sources]
+    refs = [out / f"baseline-{s}.jsonl" for s in sources]
     files = [out / f"{s}.jsonl" for s in sources]
     script = "scripts/token_reuse.py"
     # Supply the local source revision without uploading the private Git history.
     os.environ["STREAMVL_COMMIT"] = commit
     try:
         for s, ref in zip(sources, refs):
+            print(f"Checking H100 baseline parity on {s}", flush=True)
             sample = out / f"check-{s}.jsonl"
+            run("scripts/refresh_eval.py", s, "--fast-only", "--limit", "2",
+                "--out", out / f"reference-check-{s}.jsonl")
             run(script, s, "--policies", "off", "--limit", "2", "--out", sample)
             volume.commit()
-            run(script, "--validate", ref, "--out", sample)
+            run(script, "--validate", out / f"reference-check-{s}.jsonl", "--out", sample)
         if full:
+            for s, ref in zip(sources, refs):
+                print(f"Recording H100 baseline for {s}", flush=True)
+                run("scripts/refresh_eval.py", s, "--fast-only", "--out", ref)
+                volume.commit()
             for s, file in zip(sources, files):
+                print(f"Running confirmation on {s}", flush=True)
                 run(script, s, "--policies", "confirm", "--out", file)
                 volume.commit()
             run("scripts/token_reuse_confirm.py", *files, "--baseline", *refs, "--out", out)
