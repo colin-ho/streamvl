@@ -140,3 +140,19 @@ initialization, decoding the input video and writing results. It fails if
 the question IDs, raw logits, chosen answers, correctness, scores, pair counts
 or history lengths change. The timings are a small smoke test, not a projection
 for all 398 videos.
+
+### H100 smoke test, 2026-12-23
+
+Revision `3b3dbee`, one H100 80 GB, a single trial per mode per set.
+Both paths matched exactly on every comparison field across 19 questions.
+
+| First two videos per set | Questions | Full 2 fps | Accuracy only |
+|---|---:|---:|---:|
+| StreamingBench 101 | 10 | 73.47 s | 66.32 s |
+| OVO-Bench | 9 | 126.71 s | 97.51 s |
+| Combined (before rounding) | 19 | 200.19 s | 163.83 s |
+
+Elapsed time fell 18.2% (1.22× throughput). The full confirmation policies
+already use multiple-choice scoring without free-form generation. These
+measurements apply to the 2 FPS reference path only. Keep generation enabled
+for the separate free-form parity check.
