@@ -282,7 +282,7 @@ def main():
     items = questions(a.source)  # development questions only; held-out ones are never loaded
     keep = sorted({q["video"] for q in items})[:a.limit][a.shard[0]::a.shard[1]]
     items = [q for q in items if q["video"] in keep]
-    note = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True,
+    note = os.environ.get("STREAMVL_COMMIT") or subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True,
                           cwd=ROOT).stdout.strip()
     evaluate(items, a.out, note, a.policies)
 
