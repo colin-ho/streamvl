@@ -30,7 +30,11 @@ def main():
     print("DEVICE", torch.cuda.get_device_name(), torch.__version__, heads,kv,dim, flush=True)
     def data(*dims):
         return torch.randn(*dims, device="cuda", dtype=torch.bfloat16)
-    def test(n, history, forced):
+    outputs = {}
+    def test(n, history, forced, cudnn=False):
+        # Recreate identical inputs across backends.
+        key = (n,history)
+        torch.manual_seed(n+history)
         q = data(1,n,heads,dim).transpose(1,2)
         k,v = data(2,1,kv,4096,dim)[...,:n+history,:].unbind()
         def attention():
@@ -42,12 +46,20 @@ def main():
             torch.cuda.synchronize()
             return (perf_counter()-t)*1000,out
         scope = sdpa_kernel(SDPBackend.FLASH_ATTENTION) if forced else nullcontext()
+        if cudnn:
+            scope = sdpa_kernel(SDPBackend.CUDNN_ATTENTION)
         with scope:
             first,a = time_call()
             repeat,b = time_call()
-            kernels = profile(attention)
+            try:
+                kernels = profile(attention)
+            except RuntimeError as exc:
+                kernels = ["profiler unavailable: "+str(exc)[:90]]
+        ref = outputs.setdefault(key,a)
+        diff = (a.float()-ref.float()).norm()/ref.float().norm()
         print("PROBE",json.dumps(dict(tokens=n,history=history,flash_only=forced,
-              first=first,repeat=repeat,kernels=kernels,stable=torch.equal(a,b))),flush=True)
+              first=first,repeat=repeat,kernels=kernels,stable=torch.equal(a,b),
+              cudnn_only=cudnn,relative_diff=float(diff))),flush=True)
 
     for forced in (False,True):
         for n in (916,643,625,621,590,625):
@@ -65,6 +77,12 @@ def main():
                 test(n,0,forced)
             except RuntimeError as exc:
                 print("UNSUPPORTED",forced,str(exc)[:125],flush=True)
+    for n in (633,653):
+        try:
+            test(n,0,False,cudnn=True)
+            test(n,0,False)
+        except RuntimeError as exc:
+            print("UNSUPPORTED cuDNN",str(exc)[:125],flush=True)
     print("PROBE COMPLETE",flush=True)
 
 
