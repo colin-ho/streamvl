@@ -61,3 +61,27 @@ An incomplete final video is backed up and replayed. Duplicate records, invalid
 interior rows and mismatched revisions halt recovery. The launcher commits the
 volume on video progress. Background persistence can lag an abrupt interruption.
 Never run two launchers against the same results directory.
+
+## Four-worker OVO confirmation
+
+After the single worker verifies 40/40 StreamingBench videos, stop it and
+verify zero tasks. This launcher requires both complete H100 references,
+the completed StreamingBench policy file and no unsharded OVO output.
+It refuses overlapping output and checks that the evaluator still matches
+the original revision. Keep the automatic monitor pointed at the new app ID.
+
+```sh
+MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_shards.py
+```
+
+The CPU coordinator assigns entire videos by decreasing maximum pair count
+through the final question. The four H100 workers use separate checkpoints
+and Triton caches. They call the original evaluator without changing the
+scoring, token policy, per-video seed or 1-group prefill. Each worker has a
+three-hour timeout per attempt. Repeating this command after shutdown
+validates completed rows before continuing. Don't start a second coordinator.
+
+The CPU merge validates each shard against its assigned baseline rows, then
+validates the combined file against the full reference before scoring. Use
+ovo-merged.jsonl and sb101.jsonl as the policy inputs. Treat concurrent
+runtime measurements as throughput observations only.
