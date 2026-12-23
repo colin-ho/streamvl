@@ -82,9 +82,9 @@ for s, n in [('sb101',198),('ovo',953)]:
 
 
 @app.function(image=image, volumes={"/cache": volume}, gpu="H100!", cpu=4,
-              memory=32768, timeout=21600, max_containers=1, scaledown_window=2)
+              memory=32768, timeout=21600, max_containers=1, single_use_containers=True)
 def evaluate(commit: str, full: bool):
-    volume.reload()
+    # Fresh mount per call. Never reload a volume with open video handles.
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRITON_CACHE_DIR"] = str(store / "triton-h100")
     run("-c", "import torch; print(torch.cuda.get_device_name(), torch.__version__)")
@@ -110,15 +110,27 @@ def evaluate(commit: str, full: bool):
                 run("scripts/refresh_eval.py", s, "--fast-only", "--out", ref)
                 volume.commit()
             for s, file in zip(sources, files):
+                run("scripts/check_resume.py", out, commit, s)
+                volume.commit()
                 print(f"Running confirmation on {s}", flush=True)
-                run(script, s, "--policies", "confirm", "--out", file)
+                # The evaluator prints progress after closing each complete video.
+                with subprocess.Popen([str(base / ".venv/bin/python"), script, s,
+                                       "--policies", "confirm", "--out", str(file)],
+                                      cwd=base, stdout=subprocess.PIPE, text=True) as proc:
+                    for line in proc.stdout:
+                        print(line, end="", flush=True)
+                        if " min " in line:
+                            volume.commit()
+                    if proc.wait():
+                        raise subprocess.CalledProcessError(proc.returncode, proc.args)
+                run("scripts/check_resume.py", out, commit, s)
                 volume.commit()
             run("scripts/token_reuse_confirm.py", *files, "--baseline", *refs, "--out", out)
     finally:
         volume.commit()
 
 
-@app.function(image=image, timeout=30600, cpu=0.125, memory=512, scaledown_window=2)
+@app.function(image=image, timeout=30600, nonpreemptible=True, cpu=0.125, memory=512, scaledown_window=2)
 def pipeline(commit: str, full: bool):
     # The CLI waits on a single remote call. Both child calls are made on Modal.
     print(f"Preparing {commit}", flush=True)
@@ -129,10 +141,20 @@ def pipeline(commit: str, full: bool):
 
 
 @app.local_entrypoint()
-def main(full: bool = False):
+def main(full: bool = False, resume: str = ""):
     if os.environ.get("MODAL_PROFILE") != "eventual" or os.environ.get("MODAL_ENVIRONMENT") != "dev-colin":
         raise RuntimeError("Set MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain"]).strip():
         raise RuntimeError("Commit source changes before starting a run")
-    pipeline.remote(commit, full)
+    if resume:
+        # Permit launcher-only changes. Use exactly the original evaluator and inputs.
+        old = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options",
+                                       resume + "^{commit}"], text=True).strip()
+        subprocess.run(["git", "diff", "--exit-code", old, commit, "--", "scripts",
+                        "streamvl", "pyproject.toml", "uv.lock", "evals/ovo_videos.json",
+                        ":(exclude)scripts/check_resume.py"], check=True)
+        print(f"Resuming {old} directly on H100 with launcher {commit}", flush=True)
+        evaluate.remote(old, full)
+    else:
+        pipeline.remote(commit, full)
