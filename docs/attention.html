@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One query, two blocks • StreamVL</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f5ef;color:#142e30;font:17px/1.5 system-ui;margin:0}main{max-width:850px;margin:5vh auto;padding:0 22px}h1{font:600 clamp(32px,6vw,55px)/1.1 Georgia;margin:12px 0}h2{font-size:20px;margin:0 0 8px}p{margin:10px 0 18px}small,label{font-size:14px}header{font:bold 12px monospace;letter-spacing:.12em;color:#286b5e}section{padding:18px;margin:16px 0;background:white;border:1px solid #d5ded7;border-radius:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.box{background:#e4efe8;padding:12px;border-radius:10px}.box:nth-child(2){background:#faeed6}.tile{margin-top:8px;background:white;padding:10px;border-radius:7px;font:14px/1.6 monospace}.bar{height:7px;background:#e3e7e5;border-radius:6px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:#246b5a}.box:nth-child(2) i{background:#ac6014}button{border-radius:8px;background:#164c44;color:white;font:inherit;padding:10px 16px;cursor:pointer;border:0}input{accent-color:#246b5a;width:100%}output{font:bold 20px monospace}.result{border-left:4px solid #246b5a;padding-left:12px;margin:16px 0}footer{font-size:14px;margin:25px 0}a{color:#21614f}@media(max-width:500px){.grid{grid-template-columns:1fr}.tile{font-size:13px}main{padding:0 12px}}
+</style>
+<main><header>STREAMVL &nbsp; / &nbsp; ATTENTION LAB</header>
+<h1>One query, two blocks</h1>
+<p>Imagine one token looking back at four earlier tokens. We already computed the four attention scores. Each value is a single number to keep the arithmetic visible.</p>
+<section><h2>1. See all four tokens</h2><p>A larger score gives that token’s value more influence. Move the slider to change the last score.</p>
+<label for="score">Last score &nbsp; <output id="s"></output></label><input id="score" type="range" min="-3" max="9" step=".5" value="3">
+<div class="grid" id="cards"></div><div class="result">Weighted average of the four values &nbsp; <output id="dense"></output></div>
+<small>The bars show each token’s share of the total attention weight.</small></section>
+<section><h2>2. Compute it one block at a time</h2>
+<p>Now pretend we can only fit two scores on the chip at once. After block A, keep its weighted average and its total weight. Discard the individual scores.</p>
+<div class="box" id="a"></div><p>Can the new block change the answer even if we already discarded block A’s scores?</p>
+<button id="next" aria-expanded="false" aria-controls="reveal">Process block B</button>
+<div id="reveal" hidden><p id="b"></p><div class="result" id="calc"></div><p id="conclusion"></p></div></section>
+<section><h2>3. Why this matters for a GPU</h2><p>With 6,600 queries and 6,600 keys, a full two-byte score table takes 87 MB per head. A straightforward implementation might write it to GPU memory and read it back. FlashAttention computes blocks and carries forward small summaries on the chip.</p>
+<p>It still considers every allowed query–key pair. Our video omission experiment changes how many tokens reach attention in the first place.</p>
+<details><summary>How does it handle huge scores?</summary><p>The demo uses exp(score) directly. Real implementations keep a running maximum m and scale weights by exp(score − m). When a new maximum arrives, multiply the old total by exp(old maximum − new maximum) before combining blocks. Scaling all weights equally preserves the weighted average.</p></details></section>
+<footer>Illustrative arithmetic in JavaScript. This page does not run GPU kernels. <a href="https://arxiv.org/abs/2205.14135">FlashAttention paper</a></footer></main>
+<script>
+const el=id=>document.getElementById(id),fmt=n=>n.toFixed(4);
+function update(){
+const scores=[2,1,0,Number(el('score').value)], values=[10,20,30,80], w=scores.map(Math.exp);
+const total=w.reduce((a,b)=>a+b,0), dense=w.reduce((sum,x,i)=>sum+x*values[i],0)/total;
+const blocks=[0,2].map(i=>{const weight=w[i]+w[i+1];return {weight,average:(w[i]*values[i]+w[i+1]*values[i+1])/weight}});
+const [a,b]=blocks,combined=(a.average*a.weight+b.average*b.weight)/(a.weight+b.weight);
+el('s').textContent=scores[3];
+el('cards').innerHTML=[0,2].map(i=>'<div class="box"><b>Block '+(i?'B':'A')+'</b>'+[i,i+1].map(j=>'<div class="tile">score '+scores[j]+' · value '+values[j]+'<div class="bar"><i style="width:'+100*w[j]/total+'%"></i></div>'+ (100*w[j]/total).toFixed(2)+'% of total weight</div>').join('')+'</div>').join('');
+el('dense').textContent=fmt(dense);
+el('a').textContent='A · Average '+fmt(a.average)+' with total weight '+fmt(a.weight);
+el('b').textContent='B · Average '+fmt(b.average)+' with total weight '+fmt(b.weight);
+el('calc').innerHTML='A contributes '+(100*a.weight/total).toFixed(2)+'% of the answer and B contributes '+(100*b.weight/total).toFixed(2)+'%.<br>Combined average &nbsp; <output>'+fmt(combined)+'</output>';
+el('conclusion').textContent='Same answer as above. Move the slider again. A’s stored numbers stay fixed, but its share of the final answer changes.';
+if(Math.abs(combined-dense)>1e-10)throw Error('mismatch');
+}
+el('score').oninput=update;el('next').onclick=()=>{let r=el('reveal');r.hidden=!r.hidden;el('next').setAttribute('aria-expanded',String(!r.hidden));el('next').textContent=r.hidden?'Process block B':'Hide block B'};update();
+</script></html>
