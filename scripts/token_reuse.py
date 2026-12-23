@@ -23,6 +23,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 import torch
 import torch.nn.functional as F
+from scripts.prefill_chunks import chunks, append_group_batch
 
 THRESHOLDS = (.99, .95, .90, .80)
 SEEDS = (0, 1, 2)
@@ -126,7 +127,7 @@ def plan(fresh, video, policies="pilot"):
         yield name, *rebuild(fresh, choose)
 
 
-def evaluate(items, output, note, policies, *, timer=None, engine=None):
+def evaluate(items, output, note, policies, *, timer=None, engine=None, prefill_groups=1):
     import numpy as np
     from accuracy import REVISION, SHORT, Engine, MemorySession, Scorer
     from refresh_eval import decode
@@ -137,7 +138,15 @@ def evaluate(items, output, note, policies, *, timer=None, engine=None):
     groups = defaultdict(list)
     for q in sorted(items, key=lambda q: q["time"]):
         groups[q["video"]].append(q)
-    done = {json.loads(l)["video"] for l in output.open()} if output.exists() else set()
+    if prefill_groups not in (1, 4):
+        raise ValueError("prefill_groups must be 1 or 4")
+    done = set()
+    if output.exists():
+        with output.open() as f:
+            for row in map(json.loads, f):
+                if row.get("prefill_groups", 1) != prefill_groups:
+                    raise ValueError("cannot mix prefill sizes in one output")
+                done.add(row["video"])
     todo = [v for v in sorted(groups) if v not in done]
     output.parent.mkdir(parents=True, exist_ok=True)
     if engine is None:
@@ -160,13 +169,19 @@ def evaluate(items, output, note, policies, *, timer=None, engine=None):
         lines = []
 
         def answer(name, stream, checks):
-            """Ingest pair by pair exactly as MemorySession.add_pair does, minus the encoder."""
+            """Only append complete groups available at the current question."""
             session = MemorySession(engine, fps=2, max_pairs=1)
             session.grid, seen, answers = encoder.grid, 0, []
             if timer:
                 timer.mark("session_setup", drain=True)
             for q in qs:
-                while seen < pairs(q["time"], 2):
+                target = pairs(q["time"], 2)
+                if prefill_groups > 1:
+                    for indices in chunks(seen, target, prefill_groups):
+                        embeddings = list(stream[indices.start:indices.stop].unbind(0))
+                        append_group_batch(session, indices, embeddings)
+                        seen = indices.stop
+                while seen < target:
                     session.newest = seen
                     session.pairs = {seen: stream[seen]}
                     session._remember([seen])
@@ -217,6 +232,9 @@ def evaluate(items, output, note, policies, *, timer=None, engine=None):
                 position_reused=masks.sum(0).tolist(), position_max_age=ages.max(0).values.tolist()))
             if timer:
                 timer.mark("diagnostics", drain=True)
+        if prefill_groups != 1:
+            for line in lines:
+                line["prefill_groups"] = prefill_groups
         with output.open("a") as f:  # whole videos only, so an interrupted run can resume
             f.write("".join(json.dumps({**l, "revision": REVISION, "commit": note}) + "\n"
                             for l in lines))
@@ -307,6 +325,8 @@ def overhead(repeats=2000):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("source", nargs="?", default="sb201", choices=("sb201", "sb101", "ovo"))
+    p.add_argument("--prefill-groups", type=int, choices=(1, 4), default=1,
+                   help="maximum groups per offline LM append, stopping at each question")
     p.add_argument("--policies", choices=POLICIES, default="pilot")
     p.add_argument("--out", type=Path, default=ROOT / "results/token-reuse.jsonl",
                    help="appended to, one video at a time; rerun to resume")
@@ -327,7 +347,7 @@ def main():
     items = [q for q in items if q["video"] in keep]
     note = os.environ.get("STREAMVL_COMMIT") or subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True,
                           cwd=ROOT).stdout.strip()
-    evaluate(items, a.out, note, a.policies)
+    evaluate(items, a.out, note, a.policies, prefill_groups=a.prefill_groups)
 
 
 if __name__ == "__main__":
