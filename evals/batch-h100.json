@@ -1,0 +1,95 @@
+[
+  {
+    "videos": [
+      "102",
+      "103",
+      "AutoEvalMetaData/326.mp4",
+      "COIN/1-arcrelDCQ.mp4"
+    ],
+    "questions": 17,
+    "runs": [
+      {
+        "size": 1,
+        "seconds": 165.13503596699996,
+        "peak_gb": 13.231487488,
+        "reserved_gb": 13.887340544
+      },
+      {
+        "size": 4,
+        "seconds": 72.14294720200002,
+        "peak_gb": 13.231487488,
+        "reserved_gb": 13.887340544
+      }
+    ],
+    "comparison": {
+      "answers": 68,
+      "rotations": 272,
+      "flips": 0,
+      "changed": [],
+      "score_changes": 0,
+      "logits": 1088,
+      "abs_sum": 51.5,
+      "abs_max": 0.25,
+      "score1": 66.0,
+      "score4": 66.0
+    }
+  },
+  {
+    "videos": [
+      "122",
+      "AutoEvalMetaData/111.mp4",
+      "OpenEQA/017-hm3d-Dd4bFSTQ8gi.mp4",
+      "Ego4D/video/15929976-8630-46c5-ae6b-84a4dacd2634.mp4",
+      "cross_task/88QX6nH21fw.mp4"
+    ],
+    "questions": 23,
+    "runs": [
+      {
+        "size": 4,
+        "seconds": 77.763424058,
+        "peak_gb": 14.728764928,
+        "reserved_gb": 15.867052032
+      },
+      {
+        "size": 1,
+        "seconds": 169.21411105800001,
+        "peak_gb": 14.70723328,
+        "reserved_gb": 15.867052032
+      }
+    ],
+    "comparison": {
+      "answers": 92,
+      "rotations": 356,
+      "flips": 3,
+      "changed": [
+        [
+          "ovo_247",
+          "cosine 0.90",
+          2,
+          0.5,
+          0.75
+        ],
+        [
+          "ovo_225",
+          "every 2nd group",
+          0,
+          0.5,
+          1.0
+        ],
+        [
+          "ovo_247",
+          "every 2nd group",
+          1,
+          0.75,
+          0.75
+        ]
+      ],
+      "score_changes": 2,
+      "logits": 1412,
+      "abs_sum": 66.25,
+      "abs_max": 0.375,
+      "score1": 83.95,
+      "score4": 84.7
+    }
+  }
+]
