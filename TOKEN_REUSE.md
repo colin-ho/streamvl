@@ -58,6 +58,18 @@ Harness `a600b93`. With reuse off, choices, letter scores and free-form answers 
 
 Do not build a cosine codec yet. Confirm on the 1,151 independent questions with choices fixed in advance: cosine 0.90 and 0.80, random matched to 0.80, and a control that delivers every second group whole and repeats it once. If cosine cannot beat both controls there, drop token selection and return to sampling and refresh. At the speed measured here this takes about 42 minutes per policy, or 2.8 hours.
 
+## Confirmation plan
+
+Written before scoring any reuse policy on the independent questions: OVO-Bench (953 questions, 358 videos) and StreamingBench 101-150 (198 questions, 40 videos). Held-out splits stay unused.
+
+Policies, all fixed now: cosine 0.90, cosine 0.80, random matched to 0.80 (seed 0), and every second group delivered whole then repeated once. The baseline is the recorded 2 fps run of the same questions. A sample of videos from each set must reproduce it exactly with reuse off.
+
+1. **Is the loss small?** Cosine 0.90 and 0.80 minus baseline on all 1,151 questions. Passes if the lower 95% bound, over videos, is above -2 points.
+2. **Is choosing tokens worth it?** Cosine 0.80 minus random, and cosine 0.80 minus every second group. Token selection is worth pursuing only if **both** intervals are above zero.
+3. If either interval in 2 is not above zero, the recommendation is to stop work on token selection.
+
+Random matches cosine 0.80 exactly in tokens reused. The every-second-group control reuses about 50% whatever cosine does, so if cosine reuses a clearly different share on this footage, that comparison is not byte-matched and will be reported as such. Each set, current and recall, and tasks are reported as exploratory.
+
 ## Reproduce
 
 Needs the development videos in `data/sb` (see [STREAMINGBENCH.md](STREAMINGBENCH.md)). About 50 minutes on an RTX 5090. Two shards ran at once, which was no faster.

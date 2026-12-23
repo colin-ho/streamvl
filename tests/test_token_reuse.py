@@ -1,7 +1,7 @@
 """The reuse policies on small CPU tensors. No model needed."""
 import torch
 
-from scripts.token_reuse import (always, by_chance, by_cosine, errors, rebuild, sent_bytes,
+from scripts.token_reuse import (always, by_chance, by_cosine, errors, every_other, rebuild, sent_bytes,
                                  stale_runs, token_ages)
 
 
@@ -63,3 +63,10 @@ def test_ages_runs_and_bytes():
     assert ages.tolist() == [[0, 0], [1, 0], [2, 1], [0, 2]]
     assert stale_runs(ages) == ({2: 1}, {2: 1})
     assert sent_bytes(masks, 10).tolist() == [40, 21, 1, 21]
+
+
+def test_every_other_group():
+    x = stream(groups=5)
+    out, masks = rebuild(x, every_other)
+    assert masks.all(1).tolist() == [False, True, False, True, False]
+    assert torch.equal(out, x[[0, 0, 2, 2, 4]])

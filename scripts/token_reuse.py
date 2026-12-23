@@ -26,7 +26,7 @@ import torch.nn.functional as F
 
 THRESHOLDS = (.99, .95, .90, .80)
 SEEDS = (0, 1, 2)
-OFF, FIRST = "reuse off", "first group only"
+OFF, FIRST, HOLD = "reuse off", "first group only", "every 2nd group"
 cosine_name = "cosine {:.2f}".format
 random_name = "random {:.2f} seed {}".format
 
@@ -51,6 +51,11 @@ def by_chance(counts, *key):
 
 def always(t, kept, fresh):
     return torch.ones(len(fresh), dtype=torch.bool, device=fresh.device)
+
+
+def every_other(t, kept, fresh):
+    """Deliver groups 0, 2, 4... whole and repeat each once."""
+    return torch.full((len(fresh),), t % 2 == 1, device=fresh.device)
 
 
 def rebuild(fresh, choose):
@@ -97,20 +102,31 @@ def errors(rebuilt, fresh):
 
 # ---- evaluation
 
-def plan(fresh, video):
+# policy set -> (reuse off?, thresholds, {threshold: random seeds}, whole-group controls)
+POLICIES = {
+    "pilot": (True, THRESHOLDS, {t: SEEDS for t in THRESHOLDS}, {FIRST: always}),
+    "confirm": (False, (.90, .80), {.80: (0,)}, {HOLD: every_other}),
+    "off": (True, (), {}, {}),
+}
+
+
+def plan(fresh, video, policies="pilot"):
     """Every distinct stream for one video, built one at a time: (name, rebuilt, masks)."""
-    yield OFF, *rebuild(fresh, by_cosine(float("inf")))
-    for threshold in THRESHOLDS:
+    off, thresholds, seeds, controls = POLICIES[policies]
+    if off:
+        yield OFF, *rebuild(fresh, by_cosine(float("inf")))
+    for threshold in thresholds:
         rebuilt, masks = rebuild(fresh, by_cosine(threshold))
         counts = masks.sum(1).tolist()
         yield cosine_name(threshold), rebuilt, masks
-        for seed in SEEDS:
+        for seed in seeds.get(threshold, ()):
             yield random_name(threshold, seed), *rebuild(
                 fresh, by_chance(counts, seed, video, threshold))
-    yield FIRST, *rebuild(fresh, always)
+    for name, choose in controls.items():
+        yield name, *rebuild(fresh, choose)
 
 
-def evaluate(items, output, note):
+def evaluate(items, output, note, policies):
     import numpy as np
     from accuracy import REVISION, SHORT, Engine, MemorySession, Scorer
     from refresh_eval import decode
@@ -147,7 +163,7 @@ def evaluate(items, output, note):
                 prompt = (f"Question time: {q['time']:g} seconds. Latest video pair: "
                           f"{session.latest_stamp}. {q['question']}")
                 got = scorer.ask(session, q, prompt)
-                row = {k: q[k] for k in ("id", "video", "time", "kind", "task")}
+                row = {k: q[k] for k in ("id", "source", "video", "time", "kind", "task")}
                 row.update(policy=name, score=got["score"], letter_logits=got["letter_logits"],
                            right=[c == q["answer"] for c in got["chosen"]], groups=seen, **checks(seen))
                 if name == OFF:  # free-form text, only to compare with the recorded baseline
@@ -155,7 +171,7 @@ def evaluate(items, output, note):
                 answers.append(row)
             return answers
 
-        for name, rebuilt, masks in plan(fresh, video):
+        for name, rebuilt, masks in plan(fresh, video, policies):
             if name == OFF and not torch.equal(rebuilt, fresh):
                 raise AssertionError("turning reuse off must return the encoder's own output")
             torch.cuda.empty_cache()  # two shards share one GPU
@@ -247,6 +263,8 @@ def overhead(repeats=2000):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p.add_argument("source", nargs="?", default="sb201", choices=("sb201", "sb101", "ovo"))
+    p.add_argument("--policies", choices=POLICIES, default="pilot")
     p.add_argument("--out", type=Path, default=ROOT / "results/token-reuse.jsonl",
                    help="appended to, one video at a time; rerun to resume")
     p.add_argument("--limit", type=int, help="only the first N videos")
@@ -261,12 +279,12 @@ def main():
         a.overhead.write_text(json.dumps(overhead(), indent=1) + "\n")
         return print(a.overhead.read_text())
     from scripts.questions import questions
-    items = questions("sb201")  # the only set allowed until the pilot is reviewed
+    items = questions(a.source)  # development questions only; held-out ones are never loaded
     keep = sorted({q["video"] for q in items})[:a.limit][a.shard[0]::a.shard[1]]
     items = [q for q in items if q["video"] in keep]
     note = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True,
                           cwd=ROOT).stdout.strip()
-    evaluate(items, a.out, note)
+    evaluate(items, a.out, note, a.policies)
 
 
 if __name__ == "__main__":
