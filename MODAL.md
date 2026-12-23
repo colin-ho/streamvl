@@ -1,5 +1,7 @@
 # StreamVL confirmation on Modal
 
+Follow the [rented GPU guidelines](GPU_RUNS.md) for each run.
+
 Use the eventual profile (workspace eventual-inc) and dev-colin. Check the
 profile and running apps before launching. Use one writer per volume.
 The wrapper requires the Modal CLI on PATH (tested locally with 1.7.1).
