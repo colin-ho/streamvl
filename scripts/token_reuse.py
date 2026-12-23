@@ -126,7 +126,7 @@ def plan(fresh, video, policies="pilot"):
         yield name, *rebuild(fresh, choose)
 
 
-def evaluate(items, output, note, policies):
+def evaluate(items, output, note, policies, *, timer=None, engine=None):
     import numpy as np
     from accuracy import REVISION, SHORT, Engine, MemorySession, Scorer
     from refresh_eval import decode
@@ -140,47 +140,71 @@ def evaluate(items, output, note, policies):
     done = {json.loads(l)["video"] for l in output.open()} if output.exists() else set()
     todo = [v for v in sorted(groups) if v not in done]
     output.parent.mkdir(parents=True, exist_ok=True)
-    engine = Engine()
+    if engine is None:
+        engine = Engine()
     scorer = Scorer(engine)
 
     @torch.inference_mode()
     def run(video, qs, frames):
         encoder = MemorySession(engine, fps=2, max_pairs=1)
         total = pairs(qs[-1]["time"], 2)
-        fresh = torch.stack([encoder._encode_pair(frames[2*n:2*n+2])[0] for n in range(total)])
+        def encode(n):
+            embedding, timings = encoder._encode_pair(frames[2*n:2*n+2])
+            if timer:
+                timer.encode(timings)
+            return embedding
+
+        fresh = torch.stack([encode(n) for n in range(total)])
+        if timer:
+            timer.mark("encode_wall", drain=True)
         lines = []
 
         def answer(name, stream, checks):
             """Ingest pair by pair exactly as MemorySession.add_pair does, minus the encoder."""
             session = MemorySession(engine, fps=2, max_pairs=1)
             session.grid, seen, answers = encoder.grid, 0, []
+            if timer:
+                timer.mark("session_setup", drain=True)
             for q in qs:
                 while seen < pairs(q["time"], 2):
                     session.newest = seen
                     session.pairs = {seen: stream[seen]}
                     session._remember([seen])
                     seen += 1
+                if timer:
+                    timer.mark("prefill_host")
+                    timer.mark("prefill_drain", drain=True)
                 prompt = (f"Question time: {q['time']:g} seconds. Latest video pair: "
                           f"{session.latest_stamp}. {q['question']}")
                 got = scorer.ask(session, q, prompt)
+                if timer:
+                    timer.mark("qa", drain=True)
                 row = {k: q[k] for k in ("id", "source", "video", "time", "kind", "task")}
                 row.update(policy=name, score=got["score"], letter_logits=got["letter_logits"],
                            right=[c == q["answer"] for c in got["chosen"]], groups=seen, **checks(seen))
                 if name == OFF:  # free-form text, only to compare with the recorded baseline
                     row["said"] = session.ask_memory(prompt + SHORT, 32, clock=False).text
                 answers.append(row)
+                if timer:
+                    timer.mark("diagnostics", drain=True)
             return answers
 
         for name, rebuilt, masks in plan(fresh, video, policies):
+            if timer:
+                timer.mark("policy", drain=True)
             if name == OFF and not torch.equal(rebuilt, fresh):
                 raise AssertionError("turning reuse off must return the encoder's own output")
             torch.cuda.empty_cache()  # two shards share one GPU
+            if timer:
+                timer.mark("empty_cache", drain=True)
             ages, sent = token_ages(masks), sent_bytes(masks, fresh.shape[2])
             relative, cos = errors(rebuilt, fresh)
             checks = lambda n: dict(
                 reused=masks[:n].float().mean().item(), sent=int(sent[:n].sum()),
                 relative_l2=relative[:n].mean().item(), newest_reused=masks[n-1].float().mean().item(),
                 newest_age=ages[n-1].float().mean().item(), newest_max_age=int(ages[n-1].max()))
+            if timer:
+                timer.mark("diagnostics", drain=True)
             answers = answer(name, rebuilt, checks)
             ended, cut = stale_runs(ages)
             lines += [{"type": "answer", **a} for a in answers]
@@ -191,25 +215,42 @@ def evaluate(items, output, note, policies):
                 cosine=[round(x, 5) for x in cos.mean(1).tolist()], worst_cosine=cos.min().item(),
                 ages=Counter(ages.flatten().tolist()), runs_ended=ended, runs_cut=cut,
                 position_reused=masks.sum(0).tolist(), position_max_age=ages.max(0).values.tolist()))
+            if timer:
+                timer.mark("diagnostics", drain=True)
         with output.open("a") as f:  # whole videos only, so an interrupted run can resume
             f.write("".join(json.dumps({**l, "revision": REVISION, "commit": note}) + "\n"
                             for l in lines))
+
+        if timer:
+            timer.mark("write")
 
     begun = time.time()
     with tempfile.TemporaryDirectory(dir="/dev/shm", prefix="streamvl-") as shm, \
             ProcessPoolExecutor(3) as pool:
         waiting = {}
         for i, video in enumerate(todo):
+            if timer:
+                timer.start()
             for j in range(i, min(i + 3, len(todo))):
                 if j not in waiting:
                     qs = groups[todo[j]]
                     waiting[j] = pool.submit(decode, str(path(qs[0])),
                                              latest_samples(qs[-1]["time"], 2)[1] + 1, f"{shm}/{j}.npy")
-            _, error = waiting[i].result()
+            if timer:
+                timer.mark("schedule")
+            decode_ms, error = waiting[i].result()
+            if timer:
+                timer.mark("decode_wait")
             if error:
                 raise RuntimeError(f"{video}: {error}")
-            run(video, groups[video], np.load(f"{shm}/{i}.npy"))
+            frames = np.load(f"{shm}/{i}.npy")
+            if timer:
+                timer.mark("load_frames")
+            run(video, groups[video], frames)
+            del frames
             os.unlink(f"{shm}/{i}.npy")
+            if timer:
+                timer.finish(video, pairs(groups[video][-1]["time"], 2), len(groups[video]), decode_ms)
             print(f"{i+1}/{len(todo)} {(time.time()-begun)/60:.1f} min {video}", flush=True)
 
 
