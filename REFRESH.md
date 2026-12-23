@@ -156,3 +156,33 @@ Elapsed time fell 18.2% (1.22× throughput). The full confirmation policies
 already use multiple-choice scoring without free-form generation. These
 measurements apply to the 2 FPS reference path only. Keep generation enabled
 for the separate free-form parity check.
+
+## Experimental bounded prefill
+
+Use `uv run python scripts/refresh_eval.py sb101 --mc-only --chunk-size 4 --out results/sb101-c4.jsonl`.
+Keep each chunk size in its own file. Default 1 retains the original evaluation
+path. Encode frame pairs individually, append at most the specified number of
+unseen pairs per language forward pass, and stop at the last complete pair
+before each question. Repeated timestamps require no video updates.
+
+H100 measurements on 2026-12-23, benchmark revision 40035f4. The isolated
+test (`modal run --detach --env dev-colin modal_prefill_check.py::check`)
+used identical precomputed visual features for all sizes. Three prefixes
+cover 317 groups and 12 questions with four option rotations each. Each size
+was warmed up with an absolute position trace and timed twice in reverse
+orders. All positions, sequence lengths and timestamps matched exactly.
+The table sums per-clip mean prefill wall time, including synchronization
+after each append, excluding vision, video decode and question scoring.
+Peak is the largest PyTorch allocation across trials including cached features.
+
+| Max groups | Calls | Seconds | Speedup | Peak GB | Changed choices / 48 | Max absolute logit change |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 317 | 20.57 | 1.00× | 11.70 | 0 | 0 |
+| 4 | 82 | 5.63 | 3.65× | 11.73 | 0 | 0.125 |
+| 8 | 43 | 3.44 | 5.97× | 11.81 | 1 | 0.25 |
+| 16 | 25 | 3.05 | 6.74× | 12.06 | 2 | 0.25 |
+
+[Raw trials](evals/prefill-h100.jsonl). Changed choices measure disagreement,
+not necessarily degradation. Every batched configuration changed raw logits.
+Use size 1 for strict parity. Validate on more videos before using larger
+chunks for reported accuracy. These times do not measure end-to-end speed.

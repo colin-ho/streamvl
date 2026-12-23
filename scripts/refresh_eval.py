@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 from scripts.questions import path, questions
+from scripts.prefill_chunks import append_group_batch, chunks
 from scripts.streamingbench import interval, pairs
 
 FAST, SLOW = 2, .5
@@ -46,7 +47,7 @@ def decode(video, count, out):
     return (time.perf_counter() - start) * 1e3, None
 
 
-def completed_videos(output, mc_only):
+def completed_videos(output, mc_only, chunk_size=1):
     done = set()
     if output.exists():
         with output.open() as f:
@@ -54,11 +55,15 @@ def completed_videos(output, mc_only):
                 row = json.loads(line)
                 if row.get("mc_only", False) != mc_only:
                     raise ValueError("cannot mix accuracy-only and generation runs in one file")
+                if row.get("chunk_size", 1) != chunk_size:
+                    raise ValueError("cannot mix prefill chunk sizes in one file")
                 done.add(row["video"])
     return done
 
 
-def evaluate(items, output, revision_note, fast_only=False, mc_only=False):
+def evaluate(items, output, revision_note, fast_only=False, mc_only=False, chunk_size=1):
+    if chunk_size < 1 or (chunk_size > 1 and not mc_only):
+        raise ValueError("batched prefill requires accuracy-only evaluation")
     fast_only = fast_only or mc_only
     import numpy as np
     import torch
@@ -68,7 +73,7 @@ def evaluate(items, output, revision_note, fast_only=False, mc_only=False):
     groups = defaultdict(list)
     for q in sorted(items, key=lambda q: q["time"]):
         groups[q["video"]].append(q)
-    done = completed_videos(output, mc_only)
+    done = completed_videos(output, mc_only, chunk_size)
     todo = [v for v in sorted(groups) if v not in done]
     output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -100,6 +105,19 @@ def evaluate(items, output, revision_note, fast_only=False, mc_only=False):
         for q in qs:
             for fps, session in sessions.items():
                 step = int(FAST / fps)
+                if chunk_size > 1:
+                    for indices in chunks(counts[fps], pairs(q["time"], fps), chunk_size):
+                        embeddings = []
+                        for index in indices:
+                            embedding, timings = session._encode_pair(grid[2*index:2*index+2])
+                            embeddings.append(embedding)
+                            spent[fps].update(timings)
+                        start = time.perf_counter()
+                        append_group_batch(session, indices, embeddings)
+                        torch.cuda.synchronize()
+                        spent[fps]["language"] += (time.perf_counter() - start) * 1e3
+                        counts[fps] = indices.stop
+                    continue
                 while counts[fps] < pairs(q["time"], fps):
                     n = counts[fps]
                     spent[fps].update(session.add_pair(n, grid[[2*n*step, (2*n+1)*step]]))
@@ -109,7 +127,7 @@ def evaluate(items, output, revision_note, fast_only=False, mc_only=False):
                 prompt = (f"Question time: {q['time']:g} seconds. Latest video pair: "
                           f"{session.latest_stamp}. {q['question']}")
                 if mc_only:
-                    return dict(mc_only=True, **scorer.ask(session, q, prompt), **fields)
+                    return dict(mc_only=True, chunk_size=chunk_size, **scorer.ask(session, q, prompt), **fields)
                 said = session.ask_memory(prompt + SHORT, 32, clock=False)
                 return dict(said=said.text, new_tokens=len(said.token_ids), ttft_ms=said.ttft_ms,
                             complete_ms=said.ttft_ms + sum(said.step_ms), step_ms=said.step_ms,
@@ -263,8 +281,12 @@ def main():
     p.add_argument("--fast-only", action="store_true", help="only the unmodified 2 fps reference")
     p.add_argument("--mc-only", action="store_true",
                    help="2 fps multiple-choice accuracy only, without free-form answers or latency measurements")
+    p.add_argument("--chunk-size", type=int, default=1,
+                   help="max pair groups per language prefill (experimental, requires --mc-only above 1)")
     p.add_argument("--summarize", type=Path, nargs="+")
     a = p.parse_args()
+    if a.chunk_size < 1 or (a.chunk_size > 1 and not a.mc_only):
+        p.error("use positive --chunk-size and --mc-only for batched prefill")
     if a.mc_only:
         if a.summarize:
             p.error("--summarize requires generation timing data")
@@ -283,7 +305,7 @@ def main():
     import subprocess
     commit = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True,
                             text=True, cwd=ROOT).stdout.strip()
-    evaluate(items, a.out, os.environ.get("STREAMVL_COMMIT") or commit, a.fast_only, a.mc_only)
+    evaluate(items, a.out, os.environ.get("STREAMVL_COMMIT") or commit, a.fast_only, a.mc_only, a.chunk_size)
     if a.fast_only:
         rows = [json.loads(line) for line in a.out.read_text().splitlines()]
         if (sorted(r["id"] for r in rows) != sorted(q["id"] for q in items)
