@@ -1,0 +1,85 @@
+{
+    "seconds": {
+        "warmup": 96.373105442,
+        "control": 121.168935177,
+        "profile": 116.94009788899999
+    },
+    "videos": [
+        {
+            "video": "101",
+            "groups": 281,
+            "questions": 5,
+            "total_ms": 68541.90611799998,
+            "decode_worker_ms": 10536.170309,
+            "ms": {
+                "schedule": 112.57699200001525,
+                "decode_wait": 10547.216805999995,
+                "load_frames": 83.97674399998323,
+                "preprocess": 338.46449300006043,
+                "transfer": 145.107851000148,
+                "vision": 3026.132784999959,
+                "policy": 69.20771200000786,
+                "empty_cache": 24.076125999926035,
+                "diagnostics": 67.27462199989986,
+                "session_setup": 2.3257070000113345,
+                "prefill_host": 50494.058323999925,
+                "prefill_drain": 4.559265000096957,
+                "qa": 3575.345747000114,
+                "write": 2.5659050000399475,
+                "cleanup": 35.83807499995828,
+                "encode_other": 13.178963999848747
+            }
+        },
+        {
+            "video": "AutoEvalMetaData/101.mp4",
+            "groups": 57,
+            "questions": 4,
+            "total_ms": 12900.894628000004,
+            "decode_worker_ms": 2355.9221890000117,
+            "ms": {
+                "schedule": 0.0035130000242133974,
+                "decode_wait": 0.09161199994878189,
+                "load_frames": 14.309504000038942,
+                "preprocess": 65.42445700006283,
+                "transfer": 30.201103999843326,
+                "vision": 571.48191400006,
+                "policy": 13.268432000018038,
+                "empty_cache": 77.76421300002312,
+                "diagnostics": 26.074961999995594,
+                "session_setup": 1.4272669999968457,
+                "prefill_host": 9374.047647000054,
+                "prefill_drain": 0.6570310000029167,
+                "qa": 2721.228098999916,
+                "write": 0.7515490000287173,
+                "cleanup": 2.859430999990309,
+                "encode_other": 1.3038929999993343
+            }
+        },
+        {
+            "video": "AutoEvalMetaData/106.mp4",
+            "groups": 174,
+            "questions": 5,
+            "total_ms": 35452.40483399999,
+            "decode_worker_ms": 7004.394173999998,
+            "ms": {
+                "schedule": 0.003064999987145711,
+                "decode_wait": 0.0082299999917268,
+                "load_frames": 58.147349000023496,
+                "preprocess": 205.21650699959082,
+                "transfer": 91.94780399997171,
+                "vision": 1818.137446000776,
+                "policy": 40.43927600002917,
+                "empty_cache": 8.823989999939386,
+                "diagnostics": 122.12293499999305,
+                "session_setup": 1.4888560000372308,
+                "prefill_host": 29629.757647999893,
+                "prefill_drain": 2.6597359999982473,
+                "qa": 3449.246118000076,
+                "write": 1.1057770000206801,
+                "cleanup": 20.227303000012853,
+                "encode_other": 3.072793999649548
+            }
+        }
+    ],
+    "exact_match": true
+}

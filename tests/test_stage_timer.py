@@ -29,3 +29,15 @@ class TimingTest(unittest.TestCase):
         t.mark("encode_wall")
         with self.assertRaises(ValueError):
             t.finish("a", 1, 1, 0)
+
+    def test_wall_weighted_totals(self):
+        from scripts.profile_report import summarize
+        sample = dict(exact_match=True, seconds={"profile": 1},
+                      videos=[dict(ms={"qa": 30}), dict(ms={"qa": 300, "vision": 600})])
+        totals, total = summarize(sample)
+        self.assertEqual(total, 1000)
+        self.assertEqual(totals["outside_video_loop"], 70)
+        self.assertEqual(totals["qa"], 330)
+        sample["exact_match"] = False
+        with self.assertRaises(ValueError):
+            summarize(sample)
