@@ -27,3 +27,13 @@ class Scheduling(unittest.TestCase):
         for opts in ({},{"groups":0},{"target":0},{"target":100,"groups":4}):
             with self.assertRaises(ValueError):
                 list(batches(0,[220],**opts))
+
+    def test_boundary_validation(self):
+        from scripts.budget_report import validate
+        # Two groups pending, question, repeated question, then one more group.
+        r=dict(counts=[220,0,22],calls=[[2,220,232,1],[1,22,28,1]],
+               answers=[["a",2,232,80,0,[]],["b",2,232,80,0,[]],["c",3,260,99,1,[]]])
+        validate(r,dict(target=880))
+        r["calls"]=[[3,242,260,1]]
+        with self.assertRaises(ValueError):
+            validate(r,dict(target=880))
