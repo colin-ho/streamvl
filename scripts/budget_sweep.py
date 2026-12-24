@@ -6,6 +6,7 @@ from omit_pilot import (torch, Engine, Scorer, MemorySession, questions, path,
                         pairs, decode_grid, by_cosine, barrier, OVO)
 from torch.nn.attention import sdpa_kernel, SDPBackend
 from scripts.budget import batches, configs
+from token_reuse import by_chance
 
 
 def encode(engine, qs):
@@ -29,6 +30,8 @@ def trial(engine, scorer, qs, features, grid, config):
     s.grid, s.memory_start = grid, 0
     choose = by_cosine(.80)
     prev = None
+    omitted = []
+    random_drop = by_chance(omitted, 0, qs[0]["video"], .80) if name == "random" else None
     calls, answers, counts = [], [], []
     selection = append = 0.
     for q in qs:
@@ -45,6 +48,12 @@ def trial(engine, scorer, qs, features, grid, config):
         # One GPU-to-host copy per question prefix, only using arrived frames.
         mask = torch.stack(keep).cpu() if keep else None
         new = mask.sum(1).tolist() if mask is not None else [220]*(stop-begin)
+        if random_drop is not None and mask is not None:
+            omitted.extend(220-n for n in new)
+            for i in range(max(1,begin),stop):
+                mask[i-begin] = ~random_drop(i,None,mask[i-begin])
+            if mask.sum(1).tolist() != new:
+                raise ValueError("random token budget mismatch")
         counts.extend(new)
         schedule = list(batches(begin,new,**rule))
         ready = barrier()
