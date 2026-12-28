@@ -1,6 +1,5 @@
 import unittest
 
-from scripts.sampling_report import layout
 from scripts.streamingbench import RATES, interval, pairs, seconds
 
 
@@ -33,10 +32,3 @@ class TestSampling(unittest.TestCase):
     def test_interval_resamples_videos_not_questions(self):
         low, high = interval({1: [1] * 50, 2: [0] * 50})
         self.assertEqual((low, high), (0, 1))
-
-    def test_report_layout_matches_what_the_model_got(self):
-        self.assertEqual(layout(19, .5), ([(0, 2), (4, 6), (8, 10), (12, 14), (16, 18)], None))
-        shown, dropped = layout(198, .5)
-        self.assertEqual((shown[-1], dropped), ((192, 194), 196))
-        for rate in (2, 4, 8):
-            self.assertTrue(all(layout(t, rate)[1] is None for t in range(5, 241)))

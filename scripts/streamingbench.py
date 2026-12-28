@@ -1,4 +1,7 @@
-"""Plan or score a matched, causal StreamingBench pilot. Planning needs only Python."""
+"""Plan or score a matched, causal StreamingBench pilot. Planning needs only Python.
+
+Get the questions and videos with `fetch_videos.py sb201`.
+"""
 import argparse
 import ast
 import csv
@@ -7,9 +10,15 @@ import json
 import math
 import random
 import statistics
+import sys
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+QUESTIONS = ROOT / "data/sb/questions.csv"
 
 RATES = (.25, .5, 1, 2, 4, 8)
 DIGEST = '0121417a71e1dcf367222ae97e9512e3e99725d72e60d50760a050816ccd58da'
@@ -25,6 +34,10 @@ def seconds(stamp):
 def pairs(at, fps):
     # Count samples strictly before T, then discard any unpaired last sample.
     return math.ceil(at * fps) // 2
+
+
+def video(number):
+    return ROOT / f"data/sb/videos/sample_{number}/video.mp4"
 
 
 def load(path, split, first=201, last=240):
@@ -55,7 +68,7 @@ def load(path, split, first=201, last=240):
 def decode_grid(path, count, fps):
     """The first `count` frames on the `fps` grid. Slower rates are exact subsets."""
     import numpy as np
-    from accuracy import stream_pairs
+    from streamvl.video import stream_pairs
     source = stream_pairs(path, fps=fps)
     groups = [frames for _, (_, frames) in zip(range(math.ceil(count / 2)), source)]
     source.close()
@@ -64,9 +77,11 @@ def decode_grid(path, count, fps):
     return np.concatenate(groups)
 
 
-def evaluate(groups, mapping, output, rates):
+def evaluate(groups, output, rates):
     import torch
-    from accuracy import SHORT, Engine, MemorySession, REVISION, Scorer
+    from scripts.scoring import SHORT, Scorer
+    from streamvl.engine import REVISION, Engine
+    from streamvl.memory import MemorySession
     output.parent.mkdir(parents=True, exist_ok=True)
     top = max(rates)
     with torch.inference_mode(), output.open('x') as out:
@@ -81,7 +96,7 @@ def evaluate(groups, mapping, output, rates):
             last = questions[-1]['time']
             needed = max(int((2 * pairs(last, r) - 1) * top / r) + 1 for r in rates)
             start = time.perf_counter()
-            grid = decode_grid(mapping[str(vid)], needed, top)
+            grid = decode_grid(video(vid), needed, top)
             decode_ms = (time.perf_counter() - start) * 1e3
             # Discarded work: compiles kernels, and wakes the GPU after decoding.
             warm = MemorySession(engine, fps=top, max_pairs=1)
@@ -192,18 +207,16 @@ def summary(path, reference=2):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('csv', type=Path)
     p.add_argument('--first', type=int, choices=(1, 101, 201, 301), default=201)
     p.add_argument('--split', choices=['dev', 'heldout', 'all'], default='dev')
-    p.add_argument('--map', type=Path, help='JSON mapping video numbers to local file paths')
-    p.add_argument('--out', type=Path)
+    p.add_argument('--out', type=Path, help='run inference and save it here; without it, only plan')
     p.add_argument('--summarize', type=Path, help='only report on an existing output file')
     p.add_argument('--rates', nargs='+', type=float, choices=RATES, default=RATES)
     p.add_argument('--smoke', action='store_true', help='first video of the selected split')
     a = p.parse_args()
     if a.summarize:
         return summary(a.summarize)
-    groups = load(a.csv, a.split, a.first)
+    groups = load(QUESTIONS, a.split, a.first)
     if a.smoke:
         groups = dict(list(groups.items())[:1])
     items = [q for qs in groups.values() for q in qs]
@@ -212,14 +225,11 @@ def main():
     for fps in a.rates:
         ages = [q['time'] - (2*pairs(q['time'], fps)-1)/fps for q in items]
         print(f'{fps:g} fps, median / max newest sample age {statistics.median(ages):g} / {max(ages):g} s')
-    if bool(a.map) != bool(a.out):
-        p.error('Provide both --map and --out to run inference, neither to plan')
-    if a.map:
-        mapping = json.loads(a.map.read_text())
+    if a.out:
         for vid in groups:
-            if not Path(mapping[str(vid)]).is_file():
+            if not video(vid).is_file():
                 p.error(f'Missing video {vid}')
-        evaluate(groups, mapping, a.out, a.rates)
+        evaluate(groups, a.out, a.rates)
 
 
 if __name__ == '__main__':

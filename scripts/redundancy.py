@@ -1,14 +1,22 @@
-"""Observe post-merger embeddings without running QA. See REDUNDANCY.md."""
+"""Compare each visual embedding with the one at the same position in the previous pair. No questions.
+
+The default clips come from `fetch_videos.py sb201`.
+"""
 import argparse
 import csv
 import html
 import json
+import sys
 import zlib
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from scripts.streamingbench import video
 
 SCENES = ("static", "camera", "object", "cut", "mixed", "unknown")
 GRID = (11, 20)
@@ -60,8 +68,8 @@ def panel(before, after, cos, path):
 
 
 def study(samples, name, scene, start, end, out):
-    rows, maps = [], []
-    count = 0
+    rows, maps, count = [], [], 0
+    prev = before = last = None
     for i, (index, frames, cur) in enumerate(samples):
         if index != start + i or index >= end:
             raise ValueError(f"{name}: unexpected pair {index}")
@@ -162,8 +170,7 @@ def main():
         with args.manifest.open() as f:
             clips = list(csv.DictReader(f))
     else:
-        paths = json.loads(Path("data/sb/map.json").read_text())
-        clips = [dict(path=paths[str(v)], start=start, end=end, scene="unknown", video=v)
+        clips = [dict(path=str(video(v)), start=start, end=end, scene="unknown", video=v)
                  for v, start, end in [(207, 8, 20), (216, 30, 42), (204, 188, 200), (244, 0, 12)]]
     if not clips:
         p.error("empty manifest")

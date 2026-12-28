@@ -23,43 +23,49 @@ uv run scripts/language_memory.py clip.mp4 "What is happening right now?"
 uv run pytest
 ```
 
-Tests that need a GPU or a local clip are skipped without one.
+Tests that need a GPU are skipped without one. They also need `STREAMVL_CLIP`, the path of any 16:9 video of a minute or more.
 
 ## Where the post's results come from
 
-Paid GPU runs go through a wrapper in `modal_runs/`, which calls the script of the same name unless noted. The last two in this table ran directly on a GPU machine.
-
 | Result | Script |
 |---|---|
-| Time to first token from the file, decoded frames and each cache | `scripts/comparisons.py latency` |
-| Questions asked 25 minutes later (LVBench) | `scripts/lvbench.py` |
-| 60 frame pairs instead of the full history | `scripts/comparisons.py sparse` |
-| Dropping tokens at random and by similarity, 1,151 questions | `scripts/omit_full.py` (`modal_full.py`) |
-| Lower frame rates and resolutions, 1,151 questions | `scripts/compelling.py accuracy` |
-| Baseline accuracy, held-out videos, streams per GPU | `scripts/limits.py` |
-| Token dropping on a live stream | `scripts/live_omission.py` (`modal_live.py`) |
-| 1 fps plus the newest pair, ingestion and latency | `scripts/recall.py timing` |
-| Similarity between consecutive frame pairs | `scripts/redundancy.py` |
-| Frame rates from 0.25 to 8 fps | `scripts/streamingbench.py` |
+| Time to first token, ingestion, memory, captions and the attention stall | `latency.py` |
+| Answering while frames keep arriving | `realtime.py` |
+| Questions asked 25 minutes later (LVBench) | `lvbench.py` |
+| 60 frame pairs instead of the full history | `sparse.py` |
+| Dropping tokens at random and by similarity | `token_budgets.py` |
+| Lower frame rates and resolutions, and the GPU profile | `sampling.py` |
+| Baseline accuracy, held-out videos and streams per GPU | `limits.py` |
+| Token dropping on an 18-minute stream | `live_dropping.py` |
+| 0.5 fps with and without the newest pair | `refresh_eval.py` |
+| Frame rates from 0.25 to 8 fps | `streamingbench.py` |
+| Similarity between consecutive frame pairs | `redundancy.py` |
 
-The post's first-minute latency chart and complete-caption times came from an earlier script that isn't in this repo. `scripts/comparisons.py latency` repeats the one-minute point.
-
-Two earlier long-history tests, `scripts/compelling.py history` and `scripts/recall.py recall`, put unrelated video around short clips. The post uses LVBench instead.
-
-To rerun something on Modal, set `MODAL_PROFILE` and `MODAL_ENVIRONMENT` to your own workspace. These commands cost money:
+The recorded timings are in `evals/latency/`. This prints the post's latency numbers from them, without a GPU:
 
 ```sh
-modal run modal_runs/modal_confirmation.py::prepare                    # download the benchmarks
-modal run --detach modal_runs/modal_live.py::smoke --name first-test   # a short run on one H100
+uv run scripts/latency_report.py
 ```
+
+The original code for the first-minute latency curve, the captions, the attention stall and the fixed token budgets was lost and has been rebuilt from the settings saved with the results. Their reports reproduce the published numbers from the original results, but the rebuilt measurement code hasn't been run on a GPU. Of those results, only the latency recordings are in this repo.
+
+## Rerun on Modal
+
+The post's numbers come from H100s on [Modal](https://modal.com). Each wrapper in `modal_runs/` lists its commands at the top. Set `MODAL_PROFILE` and `MODAL_ENVIRONMENT` to your own workspace first. These commands cost money:
+
+```sh
+modal run --detach modal_runs/modal_base.py::prepare                             # download the model and benchmarks
+modal run --detach modal_runs/modal_live_dropping.py::smoke --name first-test   # a short run on one H100
+```
+
+`realtime.py` runs through `modal_latency.py`. `refresh_eval.py`, `streamingbench.py` and `redundancy.py` have no wrapper and run directly on a GPU machine. Get their videos with `uv run scripts/fetch_videos.py sb201`, or `sb101` and `ovo`.
 
 ## Layout
 
 - `streamvl/`: the engine, the caches, frame-pair scheduling and the attention changes.
-- `scripts/`: experiments and the reports that summarize them.
-- `modal_runs/`: wrappers that run the experiments on Modal. [Notes on running them](docs/modal.md).
-- `evals/`: question lists and per-question results from the earlier studies.
-- `docs/studies/`: notes written during each study, with plans, results and dead ends.
+- `scripts/`: the experiments. A `_report.py` file turns one experiment's results into the post's numbers.
+- `modal_runs/`: wrappers that run the experiments on Modal.
+- `evals/`: recorded timings, question IDs and per-question results.
 - `tests/`: checks for the engine, scoring and reports.
 
 ## Data

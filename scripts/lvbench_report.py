@@ -10,7 +10,7 @@ from pathlib import Path
 from statistics import mean
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scripts.limits_report import interval
+from scripts.common import interval
 
 ROWS, COLUMNS = ("all", "drop44", "minute"), ("now", "later", "recent")
 WINDOW = 262_144

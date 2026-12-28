@@ -22,14 +22,13 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+sys.path.insert(0, str(ROOT))
 
 from scripts.questions import path, questions
-from scripts.prefill_chunks import append_group_batch, chunks, check_size, offline_size
 from scripts.streamingbench import interval, pairs
 
 FAST, SLOW = 2, .5
-STRIDE = int(FAST / SLOW)
+MC_GROUPS = 4  # pairs per prefill with --mc-only. Timed runs prefill one at a time.
 STRATEGIES = ("2 fps", "0.5 fps", "0.5 fps+refresh")
 
 
@@ -47,8 +46,7 @@ def decode(video, count, out):
     return (time.perf_counter() - start) * 1e3, None
 
 
-def completed_videos(output, mc_only, chunk_size=None):
-    chunk_size = offline_size(chunk_size, accuracy_only=mc_only)
+def completed_videos(output, mc_only):
     done = set()
     if output.exists():
         with output.open() as f:
@@ -56,23 +54,23 @@ def completed_videos(output, mc_only, chunk_size=None):
                 row = json.loads(line)
                 if row.get("mc_only", False) != mc_only:
                     raise ValueError("cannot mix accuracy-only and generation runs in one file")
-                check_size(row, chunk_size)
                 done.add(row["video"])
     return done
 
 
-def evaluate(items, output, revision_note, fast_only=False, mc_only=False, chunk_size=None):
-    chunk_size = offline_size(chunk_size, accuracy_only=mc_only)
+def evaluate(items, output, revision_note, fast_only=False, mc_only=False):
     fast_only = fast_only or mc_only
     import numpy as np
     import torch
-    from accuracy import REVISION, SHORT, Engine, MemorySession, Scorer
+    from scripts.scoring import SHORT, Scorer
+    from streamvl.engine import REVISION, Engine
+    from streamvl.memory import MemorySession
     from streamvl.video import latest_samples
 
     groups = defaultdict(list)
     for q in sorted(items, key=lambda q: q["time"]):
         groups[q["video"]].append(q)
-    done = completed_videos(output, mc_only, chunk_size)
+    done = completed_videos(output, mc_only)
     todo = [v for v in sorted(groups) if v not in done]
     output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -104,15 +102,17 @@ def evaluate(items, output, revision_note, fast_only=False, mc_only=False, chunk
         for q in qs:
             for fps, session in sessions.items():
                 step = int(FAST / fps)
-                if chunk_size > 1:
-                    for indices in chunks(counts[fps], pairs(q["time"], fps), chunk_size):
-                        embeddings = []
+                if mc_only:
+                    stop = pairs(q["time"], fps)
+                    for first in range(counts[fps], stop, MC_GROUPS):
+                        indices, embeddings = range(first, min(stop, first + MC_GROUPS)), []
                         for index in indices:
                             embedding, timings = session._encode_pair(grid[2*index:2*index+2])
                             embeddings.append(embedding)
                             spent[fps].update(timings)
                         start = time.perf_counter()
-                        append_group_batch(session, indices, embeddings)
+                        session._append([session.stamp(i) for i in indices], embeddings)
+                        session.newest = indices[-1]
                         torch.cuda.synchronize()
                         spent[fps]["language"] += (time.perf_counter() - start) * 1e3
                         counts[fps] = indices.stop
@@ -126,7 +126,7 @@ def evaluate(items, output, revision_note, fast_only=False, mc_only=False, chunk
                 prompt = (f"Question time: {q['time']:g} seconds. Latest video pair: "
                           f"{session.latest_stamp}. {q['question']}")
                 if mc_only:
-                    return dict(mc_only=True, prefill_groups=chunk_size, **scorer.ask(session, q, prompt), **fields)
+                    return dict(mc_only=True, prefill_groups=MC_GROUPS, **scorer.ask(session, q, prompt), **fields)
                 said = session.ask_memory(prompt + SHORT, 32, clock=False)
                 return dict(said=said.text, new_tokens=len(said.token_ids), ttft_ms=said.ttft_ms,
                             complete_ms=said.ttft_ms + sum(said.step_ms), step_ms=said.step_ms,
@@ -280,12 +280,8 @@ def main():
     p.add_argument("--fast-only", action="store_true", help="only the unmodified 2 fps reference")
     p.add_argument("--mc-only", action="store_true",
                    help="2 fps multiple-choice accuracy only, without free-form answers or latency measurements")
-    p.add_argument("--prefill-groups", "--chunk-size", dest="chunk_size", type=int, choices=(1, 4),
-                   help="groups per LM append (default 4 with --mc-only, 1 for timing)")
     p.add_argument("--summarize", type=Path, nargs="+")
     a = p.parse_args()
-    if a.chunk_size == 4 and not a.mc_only:
-        p.error("four-group prefill requires --mc-only")
     if a.mc_only:
         if a.summarize:
             p.error("--summarize requires generation timing data")
@@ -304,7 +300,7 @@ def main():
     import subprocess
     commit = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True,
                             text=True, cwd=ROOT).stdout.strip()
-    evaluate(items, a.out, os.environ.get("STREAMVL_COMMIT") or commit, a.fast_only, a.mc_only, a.chunk_size)
+    evaluate(items, a.out, commit, a.fast_only, a.mc_only)
     if a.fast_only:
         rows = [json.loads(line) for line in a.out.read_text().splitlines()]
         if (sorted(r["id"] for r in rows) != sorted(q["id"] for q in items)

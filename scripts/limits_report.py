@@ -1,24 +1,11 @@
 """Summarize the limits runs: python3 scripts/limits_report.py <results folder>"""
 import json
-import random
 import sys
-from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median
 
-
-def interval(rows, draws=20000):
-    """Mean of d, with a 95% interval from resampling whole videos. rows: (video, d)."""
-    groups = defaultdict(list)
-    for v, d in rows:
-        groups[v].append(d)
-    sums, rng = [(sum(g), len(g)) for g in groups.values()], random.Random(0)
-    means = []
-    for _ in range(draws):
-        pick = rng.choices(sums, k=len(sums))
-        means.append(sum(s for s, _ in pick) / sum(n for _, n in pick))
-    means.sort()
-    return [round(100 * x, 2) for x in (mean(d for _, d in rows), means[int(.025 * draws)], means[int(.975 * draws)])]
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scripts.common import interval
 
 
 def files(folder):
@@ -29,12 +16,11 @@ def baseline(folder, expect=1151):
     rows = [r for f in files(folder) for r in f]
     if len(rows) != expect or len({r["id"] for r in rows}) != expect:
         raise ValueError(f"baseline: {len(rows)} rows")
-    turns = [(a, b, x, y) for r in rows for a, b, x, y in zip(
-        r["chosen"], r["cached"]["chosen"], r["right"], r["cached"]["right"], strict=True)]
-    gap = [max(l) - sorted(l)[-2] for r in rows for l, a, b in zip(
-        r["letter_logits"], r["chosen"], r["cached"]["chosen"]) if a != b]
-    split = [r for r in rows if r["separate"]]
     best = lambda l: l.index(max(l))
+    turns = [(l, best(l) == best(m), x, y) for r in rows for l, m, x, y in zip(
+        r["letter_logits"], r["cached"]["letter_logits"], r["right"], r["cached"]["right"], strict=True)]
+    gap = [max(l) - sorted(l)[-2] for l, same, _, _ in turns if not same]
+    split = [r for r in rows if r["separate"]]
     return dict(questions=len(rows), videos=len({r["video"] for r in rows}),
                 separate_checked=len(split),
                 separate_same_choice=sum(best(r["separate"]) == best(r["letter_logits"][0]) for r in split),
@@ -44,10 +30,11 @@ def baseline(folder, expect=1151):
                 fresh=round(100 * mean(r["score"] for r in rows), 2),
                 cached=round(100 * mean(r["cached"]["score"] for r in rows), 2),
                 cached_minus_fresh=interval([(r["video"], r["cached"]["score"] - r["score"]) for r in rows]),
-                requests=len(turns), different_choice=sum(a != b for a, b, _, _ in turns),
+                requests=len(turns), different_choice=sum(not same for _, same, _, _ in turns),
                 cached_fixed=sum(y and not x for _, _, x, y in turns),
                 cached_broke=sum(x and not y for _, _, x, y in turns),
-                questions_with_a_change=sum(r["chosen"] != r["cached"]["chosen"] for r in rows),
+                questions_with_a_change=sum(any(best(l) != best(m) for l, m in zip(r["letter_logits"], r["cached"]["letter_logits"]))
+                                            for r in rows),
                 median_top_two_gap_when_changed=median(gap) if gap else None,
                 gpu_minutes=round(sum(sum(r["ms"].values()) for r in rows) / 6e4, 1))
 

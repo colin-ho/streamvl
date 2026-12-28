@@ -78,17 +78,17 @@ class LanguageState:
 
 
 class MemorySession(VideoSession):
-    """A stream whose questions see everything since `memory_start`.
+    """A stream whose questions see everything since the stream began.
 
     `ask` still answers about any cached window by prefilling it. `ask_memory`
     is the fast path, but its window cannot be chosen per question: old frames
-    cannot be removed from linear-attention state. `restart` begins a new one.
+    cannot be removed from linear-attention state.
     """
 
     def __init__(self, engine, fps=2, max_pairs=600):
         super().__init__(engine, fps, max_pairs)
         self.max_tokens = engine.model.config.text_config.max_position_embeddings
-        self.state, self.memory_start = LanguageState(engine), None
+        self.state = LanguageState(engine)
         self._fresh = None  # stamp of a temporary pair, only inside `refreshed`
 
     @torch.inference_mode()
@@ -100,19 +100,7 @@ class MemorySession(VideoSession):
         torch.cuda.synchronize()
         return {**timings, "language": (time.perf_counter() - t0) * 1e3}
 
-    @torch.inference_mode()
-    def restart(self, start):
-        """Forget everything before `start` seconds, using cached embeddings."""
-        self._require_persistent()
-        kept = [p for p in self.pairs if p >= start * self.fps / 2]
-        if not kept:
-            raise KeyError(f"no cached pairs at or after {start} s")
-        self.state = LanguageState(self.engine)
-        self._remember(kept)
-
     def _remember(self, wanted):
-        if self.state.length == 0:
-            self.memory_start = wanted[0]
         self._append([self.stamp(p) for p in wanted], [self.pairs[p] for p in wanted])
 
     def _append(self, stamps, embeddings, *, keep_visual=None):
@@ -121,7 +109,7 @@ class MemorySession(VideoSession):
             text = self._head + text
         ids = torch.tensor([self._encode_text(text)])
         if self.state.length + ids.shape[1] > self.max_tokens:
-            raise RuntimeError("language memory is full; call restart()")
+            raise RuntimeError("language memory is full; start a new session")
         core = self.engine.model.model
         is_video = ids == self.engine.model.config.video_token_id
         # Positions depend only on the layout, so work them out on the CPU.
@@ -220,7 +208,7 @@ class MemorySession(VideoSession):
         t0 = time.perf_counter()
         ids = self.question_ids(self.with_clock(question) if clock else question)
         if self.state.length + ids.shape[1] + max_new_tokens > self.max_tokens:
-            raise RuntimeError("language memory is full; call restart()")
+            raise RuntimeError("language memory is full; start a new session")
         history, pick = self.state.length, self.engine._pick
         saved = self.state.save()
         t1 = time.perf_counter()
@@ -255,7 +243,7 @@ class Answer:
         self.max_new_tokens, self.token_ids, self.done = max_new_tokens, [], False
         self._ids = session.question_ids(session.with_clock(question) if clock else question)
         if self.state.length + self._ids.shape[1] + max_new_tokens > session.max_tokens:
-            raise RuntimeError("language memory is full; call restart()")
+            raise RuntimeError("language memory is full; start a new session")
         self._base = self.state.length
         self._memory, self._answer = self.state.save(), None  # whichever is not loaded
 

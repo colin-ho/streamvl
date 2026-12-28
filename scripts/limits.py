@@ -1,4 +1,4 @@
-"""Three checks on the write-up's open limitations. See modal_runs/modal_limits.py.
+"""Baseline accuracy, held-out videos and streams per GPU. See modal_runs/modal_limits.py.
 
   fetch     download the held-out questions' videos (CPU only)
   baseline  no caching: encode and prefill the whole history again for every request
@@ -8,61 +8,23 @@
 import json
 import sys
 import time
-from collections import defaultdict
 from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+sys.path.insert(0, str(ROOT))
 
-from scripts.live_omission import VISUAL, kept
+from scripts.common import (OUT, TARGET, VISUAL, batches, by_video, flash_only, kept, prompt,
+                            reference, save, say, split, unfinished)
 from scripts.questions import LAST, ovo, path, questions
 from scripts.streamingbench import load, pairs
 
-REF = Path("/cache/results/c008e968008029e27af401e3c5d3703772aa5db7")
-OUT = Path("/out")
 HELD = OUT / "heldout.json"
-TARGET = 3520  # visual tokens per append, as in the development runs
 POLICIES = {"all": (220, 0), "drop25-s0": (165, 0), "drop25-s1": (165, 1),
             "drop25-s2": (165, 2), "drop44-s0": (124, 0)}
 SECONDS, ASK_EVERY, ANSWER = 60, 15, 16
 LEVELS = (1, 2, 4, 8, 10, 12, 14)
 ASK = "What is happening in the latest frames? Answer in one short sentence."
-
-began = time.perf_counter()
-
-
-def say(*a):
-    print(f"[{time.perf_counter() - began:7.1f}s]", *a, flush=True)
-
-
-def save(file, row):
-    file.parent.mkdir(parents=True, exist_ok=True)
-    part = file.with_suffix(".part")
-    part.write_text(json.dumps(row, allow_nan=False) + "\n")
-    part.replace(file)
-
-
-def by_video(items):
-    groups = defaultdict(list)
-    for q in sorted(items, key=lambda q: q["time"]):
-        groups[q["video"]].append(q)
-    return dict(groups)
-
-
-def split(groups, cost, workers):
-    """Whole videos, largest first, each to the least loaded worker. Shortest runs first."""
-    parts, load_ = [[] for _ in range(workers)], [0] * workers
-    for v in sorted(groups, key=lambda v: (-cost(groups[v]), v)):
-        i = load_.index(min(load_))
-        parts[i].append(v)
-        load_[i] += cost(groups[v])
-    return [[p[-1], *p[:-1]] for p in parts if p]
-
-
-def prompt(q, stamp):
-    return f"Question time: {q['time']:g} seconds. Latest video pair: {stamp}. {q['question']}"
-
 
 # ---- held-out download
 
@@ -152,17 +114,6 @@ def frames_ahead(videos, groups, file_of):
             yield v, frames
 
 
-def flash_only(torch):
-    """cuDNN rebuilds its attention kernel for every new length, so never let SDPA pick it."""
-    torch.backends.cuda.enable_cudnn_sdp(False)
-
-
-def unfinished(videos, folder, tag):
-    """(file, video) for each video without a saved result, so a stopped run can resume."""
-    files = [(folder / f"{tag}-{i:03}.json", v) for i, v in enumerate(videos)]
-    return [(f, v) for f, v in files if not f.exists()]
-
-
 def lap(torch, clock):
     torch.cuda.synchronize()
     clock.append(time.perf_counter())
@@ -173,7 +124,7 @@ def lap(torch, clock):
 
 def baseline(index, workers, out, smoke):
     import torch
-    from accuracy import Scorer, rotations
+    from scripts.scoring import Scorer, rotations
     from streamvl.engine import Engine
     from streamvl.memory import MemorySession
 
@@ -183,8 +134,7 @@ def baseline(index, workers, out, smoke):
             return self.logits.argmax(-1)
 
     items = questions("sb101") + questions("ovo")
-    old = {r["id"]: r for s in ("sb101", "ovo")
-           for r in map(json.loads, (REF / f"baseline-{s}.jsonl").open())}
+    old = reference()
     if len(items) != 1151 or {q["id"] for q in items} != set(old):
         raise ValueError("questions differ from the cached reference")
     groups = by_video(items)
@@ -216,7 +166,7 @@ def baseline(index, workers, out, smoke):
         del inputs
         # The whole history again, in one pass. Nothing survives from any earlier question.
         fresh = MemorySession(engine, fps=2, max_pairs=1)
-        fresh.grid, fresh.memory_start, fresh.newest = layout.grid, 0, n - 1
+        fresh.grid, fresh.newest = layout.grid, n - 1
         fresh._append([layout.stamp(p) for p in range(n)], list(vision.split(VISUAL)))
         ms["history"] = lap(torch, clock)
         length = fresh.state.length
@@ -245,8 +195,7 @@ def baseline(index, workers, out, smoke):
                     kind=q["kind"], pair_count=n, tokens=first.shape[1], chosen=chosen,
                     right=right, score=sum(right) / len(right), letter_logits=logits, ms=ms,
                     separate=separate,
-                    cached=dict(score=ref["score"], right=ref["right"], chosen=ref["chosen"],
-                                letter_logits=ref["letter_logits"]))
+                    cached={k: ref[k] for k in ("score", "right", "letter_logits")})
 
     with torch.inference_mode():
         for i, ((file, _), (v, frames)) in enumerate(
@@ -268,8 +217,7 @@ def heldout(index, workers, out, smoke):
     from contextlib import nullcontext
     import torch
     from torch.nn.attention import SDPBackend, sdpa_kernel
-    from accuracy import Scorer
-    from scripts.budget import batches
+    from scripts.scoring import Scorer
     from streamvl.engine import Engine
     from streamvl.memory import MemorySession
     items = json.loads(HELD.read_text())
@@ -286,7 +234,7 @@ def heldout(index, workers, out, smoke):
 
     def trial(qs, features, grid, keep, seed):
         s = MemorySession(engine, fps=2, max_pairs=1)
-        s.grid, s.memory_start = grid, 0
+        s.grid = grid
         key, rows = f"{seed}:{qs[0]['video']}", []
         for q in qs:
             begin, stop = s.newest + 1, pairs(q["time"], 2)

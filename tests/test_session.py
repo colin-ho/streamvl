@@ -1,4 +1,4 @@
-"""Needs CUDA, the model weights and data/kitchen.mp4."""
+"""Needs CUDA, the model weights and a clip. See test_engine.py."""
 import pytest
 import torch
 

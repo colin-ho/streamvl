@@ -1,4 +1,5 @@
-"""Needs CUDA, the model weights and data/kitchen.mp4."""
+"""Needs CUDA, the model weights and STREAMVL_CLIP, the path of any 16:9 video of a minute or more."""
+import os
 from pathlib import Path
 
 import pytest
@@ -6,9 +7,9 @@ import torch
 
 from streamvl.video import load_window
 
-CLIP = Path(__file__).parent.parent / "data" / "kitchen.mp4"
-pytestmark = pytest.mark.skipif(not torch.cuda.is_available() or not CLIP.exists(),
-                                reason="needs CUDA and data/kitchen.mp4")
+CLIP = Path(os.environ.get("STREAMVL_CLIP", ""))
+pytestmark = pytest.mark.skipif(not torch.cuda.is_available() or not CLIP.is_file(),
+                                reason="needs CUDA and STREAMVL_CLIP")
 
 
 @pytest.fixture(scope="session")

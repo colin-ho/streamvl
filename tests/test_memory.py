@@ -1,8 +1,8 @@
-"""Needs CUDA, the model weights and data/kitchen.mp4."""
+"""Needs CUDA, the model weights and a clip. See test_engine.py."""
 import pytest
 import torch
 
-from streamvl.video import pair_range, stream_pairs
+from streamvl.video import stream_pairs
 from tests.test_engine import CLIP, engine, logits_along, pytestmark  # noqa: F401
 
 QUESTION = "Describe what happens."
@@ -41,15 +41,12 @@ def assert_close(expected, actual):
     assert kl < 0.005 and (margins <= 0.25).all()
 
 
-@pytest.mark.parametrize("start,end", [(0, 10), (0, 58), (28, 58)])
+@pytest.mark.parametrize("end", [10, 58])
 @torch.inference_mode()
-def test_matches_full_prefill(engine, session, start, end):  # noqa: F811
-    """Growing the state pair by pair, or restarting it, matches one big prefill."""
-    s = session if (start, end) == (0, 58) else fill(engine, end)
-    if start:
-        s.restart(start)
-    wanted = pair_range(start, end, 2)
-    ids = s.ask(QUESTION, start, end, max_new_tokens=32).token_ids
+def test_matches_full_prefill(engine, session, end):  # noqa: F811
+    """Growing the state pair by pair matches one big prefill."""
+    s, wanted = session if end == 58 else fill(engine, end), list(range(end))
+    ids = s.ask(QUESTION, 0, end, max_new_tokens=32).token_ids
     inputs = s.build_inputs(QUESTION, wanted)
     assert s.state.length + s.question_ids(QUESTION).shape[1] == inputs["input_ids"].shape[1]
     vision = torch.cat([s.pairs[p] for p in wanted])
@@ -88,8 +85,6 @@ def test_limits(engine):  # noqa: F811
     s.max_tokens = s.state.length + 10
     with pytest.raises(RuntimeError, match="full"):
         s.ask_memory(QUESTION)
-    with pytest.raises(KeyError):
-        s.restart(50)
 
 
 @torch.inference_mode()

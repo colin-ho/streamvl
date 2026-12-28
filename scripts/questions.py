@@ -16,7 +16,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from scripts.streamingbench import load
+from scripts.streamingbench import QUESTIONS, load, video
 
 ROOT = Path(__file__).resolve().parent.parent
 OVO_ANNOTATIONS = ROOT / "data/ovo/ovo_bench_new.json"
@@ -32,7 +32,7 @@ PAST_END = {603, 1416}  # asked at 33 and 630.7 s of videos lasting 31.8 and 594
 
 def streamingbench(first):
     """Development questions of one archive. The original one keeps its 240 s limit."""
-    groups = load(ROOT / "data/sb/questions.csv", "dev", first, 240 if first == 201 else LAST)
+    groups = load(QUESTIONS, "dev", first, 240 if first == 201 else LAST)
     return [dict(id=q["id"], source=f"sb{first}", video=str(vid), time=q["time"],
                  kind="recall" if q["clue"] == "Prior" else "current", task=q["task"],
                  question=q["question"], answer=q["answer"], wrong=q["wrong"])
@@ -90,4 +90,4 @@ def questions(source):
 def path(item):
     if item["source"] == "ovo":
         return ROOT / "data/ovo/videos" / item["video"]
-    return ROOT / f"data/sb/videos/sample_{item['video']}/video.mp4"
+    return video(item["video"])

@@ -12,13 +12,12 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+sys.path.insert(0, str(ROOT))
 
-from scripts.compelling import EXTENDED, FULL, answer, feed, frames_ahead, load, needed
-from scripts.limits import by_video, prompt, save, say, split
-from scripts.live_omission import VISUAL
+from scripts.common import (FULL, OUT, VISUAL, answer, by_video, feed, frames_ahead, load, needed,
+                            prompt, save, say, split)
 
-OUT = Path("/out")
+EXTENDED = 1_000_000  # the model card's ceiling is 1,010,000
 VIDEOS = OUT / "videos"
 LATER = 1500  # seconds between the evidence and the second time a question is asked
 EARLY_LENGTH, EARLY_END = 120, 420
@@ -138,7 +137,7 @@ def recall(index, workers, out, smoke):
 
     def session():
         s = MemorySession(engine, fps=2, max_pairs=1)
-        s.grid, s.memory_start, s.max_tokens = encoder.grid, 0, EXTENDED
+        s.grid, s.max_tokens = encoder.grid, EXTENDED
         for l in s.state._split_layers()[1]:
             l.max_length = EXTENDED  # lift the native 262,144-token cap
         return s
