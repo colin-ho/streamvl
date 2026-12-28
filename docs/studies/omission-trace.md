@@ -1,6 +1,6 @@
 # First-use cost of sparse prefill
 
-[Original pilot](OMISSION.md) showed slower prefill for the first sparse
+[Original pilot](omission-pilot.md) showed slower prefill for the first sparse
 policy on all eight videos. This follow-up tests whether the delay
 moves with the schedule of token counts and whether Triton auto-tuning
 accounts for it. It uses the same eight development prefixes. The
@@ -33,11 +33,11 @@ accuracy benchmark and the serving path are unchanged.
 
 ## Reproduction
 
-Run [ap-HCpM2OCHSdMyABpOqYhSTO](https://modal.com/apps/eventual-inc/dev-colin/ap-HCpM2OCHSdMyABpOqYhSTO)
+Run `ap-HCpM2OCHSdMyABpOqYhSTO`
 at 18c8a9a. One H100, 4 CPUs, 32 GiB host RAM. Authorized 15 minutes
 (about $1.07 GPU credits), 870 s function timeout, zero application
 retries. Read-only input mount and temporary Triton cache. Detached
-launch via `MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_trace.py::trace`.
+launch via `modal run --detach modal_runs/modal_trace.py::trace`.
 Check app list and logs before considering a restart. CHUNKS and TRACE
 lines record timings per pass. Parse with scripts.trace_report.records.
 
@@ -95,12 +95,12 @@ produce a meaningful end-to-end win at these lengths.
 
 ## Backend result
 
-The [isolated probe](https://modal.com/apps/eventual-inc/dev-colin/ap-SFm8SpTF0Pjpncu2sVbtaq)
+The isolated probe (`ap-SFm8SpTF0Pjpncu2sVbtaq`)
 reproduced the delay specifically in **cuDNN attention**. The profiler
 recorded cuDNN for every automatic empty-history case and FlashAttention
 for all three cached-history cases. Single-call synchronized milliseconds
 on synthetic BF16 inputs are below. Inputs match across backends for each
-length. See [all 23 observations](evals/attention-probe-h100.jsonl).
+length. See [all 23 observations](../../evals/attention-probe-h100.jsonl).
 
 | New tokens | History | Selection | First call in pair (ms) | Immediate repeat (ms) |
 |---:|---:|---|---:|---:|
@@ -128,7 +128,7 @@ a backend override. No serving or evaluation behavior changed.
 
 Commit 4f41b94, H100 80GB HBM3, PyTorch 2.11.0+cu128, 16 query heads,
 4 KV heads, dimension 256. The paid command was
-`MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_probe.py::probe`.
+`modal run --detach modal_runs/modal_probe.py::probe`.
 One H100, 270 s timeout within 5 minutes authorized, no retries,
 read-only input volume. The app ran 32 s on 23 December 2026 and stopped
 with zero tasks (approximately $0.04 GPU credits by app lifetime).

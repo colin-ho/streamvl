@@ -5,7 +5,7 @@ How much temporal redundancy in post-merger visual embeddings can be used withou
 This is a research harness. It does not touch the engine, saves no language-model work, and sends nothing over a network.
 
 To reproduce this historical pilot, use single-group prefill as shown below.
-New accuracy runs use [four groups](BATCH_EVAL.md) by default.
+New accuracy runs use [four groups](batched-prefill.md) by default.
 
 ## Method
 
@@ -32,7 +32,7 @@ Nothing is tuned on the result. Eight main intervals are reported without correc
 
 ## Results, 2026-12-22
 
-Harness `a600b93`. With reuse off, choices, letter scores and free-form answers matched the recorded 2 fps run on all 110 questions. Open [report.html](evals/token-reuse/report.html) for charts, token ages and per-question scores.
+Harness `a600b93`. With reuse off, choices, letter scores and free-form answers matched the recorded 2 fps run on all 110 questions. Open [report.html](../../evals/token-reuse/report.html) for charts, token ages and per-question scores.
 
 | Policy | Correct | vs baseline, 95% interval | Tokens reused | MB per second | Relative L2 |
 |---|---|---|---|---|---|
@@ -75,7 +75,7 @@ Random matches cosine 0.80 exactly in tokens reused. The every-second-group cont
 
 ## Reproduce
 
-Needs the development videos in `data/sb` (see [STREAMINGBENCH.md](STREAMINGBENCH.md)). About 50 minutes on an RTX 5090. Two shards ran at once, which was no faster.
+Needs the development videos in `data/sb` (see [STREAMINGBENCH.md](streamingbench.md)). About 50 minutes on an RTX 5090. Two shards ran at once, which was no faster.
 
 ```sh
 uv run scripts/token_reuse.py --prefill-groups 1 --out results/token-reuse.jsonl

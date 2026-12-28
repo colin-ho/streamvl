@@ -1,4 +1,4 @@
-"""How stale can visual tokens get before answers suffer? See TOKEN_REUSE.md.
+"""How stale can visual tokens get before answers suffer? See docs/studies/token-reuse.md.
 
 Research harness, separate from the engine. Each pair is encoded once. A policy
 then rebuilds the stream causally: at every one of the 220 positions it keeps

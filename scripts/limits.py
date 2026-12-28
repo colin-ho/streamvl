@@ -1,4 +1,4 @@
-"""Three checks on the write-up's open limitations. See modal_limits.py.
+"""Three checks on the write-up's open limitations. See modal_runs/modal_limits.py.
 
   fetch     download the held-out questions' videos (CPU only)
   baseline  no caching: encode and prefill the whole history again for every request

@@ -1,4 +1,4 @@
-"""Three runs for the write-up. See modal_compelling.py.
+"""Three runs for the write-up. See modal_runs/modal_compelling.py.
 
   accuracy  ways of using about half the visual tokens, on the 1,151 development questions
   history   the same questions with unrelated video in front, up to past 262,144 tokens

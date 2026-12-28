@@ -27,9 +27,9 @@ processes one group at a time.
 
 ## Measurement
 
-[Detached run](https://modal.com/apps/eventual-inc/dev-colin/ap-toNHg705kseProYuMcikkm)
+Detached run (`ap-toNHg705kseProYuMcikkm`)
 at 7befdcf on one NVIDIA H100 80GB HBM3, 4 CPUs, 32 GiB host memory.
-Modal profile eventual in dev-colin. Authorized up to 15 minutes (about
+Authorized up to 15 minutes (about
 $1.07 GPU credits), 870 s function timeout, no application retries. Active
 confirmation data mounted read-only. Monitor via app logs and app list.
 No automatic resubmission. The Modal function returns the JSON report
@@ -37,7 +37,7 @@ and logs one BATCH_RESULT per finished block. Temporary outputs are
 discarded on exit. A partial block is insufficient for the comparison.
 
 - From the repository root, the paid launch command was
-  `MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_batch.py::benchmark`.
+  `modal run --detach modal_runs/modal_batch.py::benchmark`.
 - The 9 development videos in `scripts/batch_eval.py` were selected by
   source, duration and question count within the time budget. Three come
   from StreamingBench and six from OVO-Bench. They exclude the three

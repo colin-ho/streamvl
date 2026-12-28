@@ -34,10 +34,9 @@ and 953 OVO-Bench questions from c008e968. Rerun the full fresh baseline.
 
 ## Launch record
 
-[Detached run](https://modal.com/apps/eventual-inc/dev-colin/ap-QouewPkyRsMCdE5AE1p188)
-at commit 7e50a5db7f6b7ca4da1b831f54029589fa7bdb6f, profile eventual,
-environment dev-colin. The paid command was
-`MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_full.py`.
+Detached run (`ap-QouewPkyRsMCdE5AE1p188`)
+at commit 7e50a5db7f6b7ca4da1b831f54029589fa7bdb6f. The paid command was
+`modal run --detach modal_runs/modal_full.py`.
 Four H100 80 GB workers, each with 4 CPUs and 32 GiB host memory.
 Estimated GPU credits $6–10. Each worker has a 5,400 s timeout with
 zero application retries. At the planning rate, four 90-minute calls

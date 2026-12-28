@@ -1,4 +1,4 @@
-"""Two comparisons for the write-up. See modal_comparisons.py.
+"""Two comparisons for the write-up. See modal_runs/modal_comparisons.py.
 
   sparse   LVBench questions with 60 frame pairs, chosen three ways: the latest minute,
            spread over the whole video, or the latest 30 and 30 spread over the rest

@@ -1,4 +1,4 @@
-"""Can the model use something it saw 25 minutes ago? See modal_recall.py.
+"""Can the model use something it saw 25 minutes ago? See modal_runs/modal_recall.py.
 
   blind   the questions without any video, to see how guessable they are
   recall  earlier-event questions asked right away, right away after 25 minutes of

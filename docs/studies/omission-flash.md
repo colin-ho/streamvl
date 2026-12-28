@@ -5,24 +5,24 @@ video append of each new LM state. All subsequent appends, questions and
 vision encoding use the original paths. The override is scoped to the
 experiment process. Live inference and the default evaluator are unchanged.
 
-[Modal comparison](https://modal.com/apps/eventual-inc/dev-colin/ap-Y5huZfs4BjseZqbpk75Sfw)
+Modal comparison (`ap-Y5huZfs4BjseZqbpk75Sfw`)
 at 7d77a49. One H100 80 GB, 4 CPUs, 32 GiB host memory, PyTorch
 2.11.0+cu128. Read-only inputs, temporary compilation cache. Detached
-command `MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_flash.py::compare`.
+command `modal run --detach modal_runs/modal_flash.py::compare`.
 Authorized up to 15 minutes, about $1.07 GPU credits. Function timeout
 870 seconds, no application retries. Monitor application logs and task
 count. Each completed video emits eight PAIRED JSON rows.
 
 ## Method
 
-- Reuse [the eight original prefixes and four policies](OMISSION.md).
+- Reuse [the eight original prefixes and four policies](omission-pilot.md).
   Alternate the backend order within paired trials. Run the same warm-up
   and exact keep-all check under each backend. The first 16 seconds of
   video 101 warm the dense 916-token and sparse 643-token first chunks.
 - First-append time covers the synchronized MemorySession append, including
   position generation, packing, context manager and all LM layers. It
   excludes the preceding vision encoding and selection. The isolated
-  [attention probe](OMISSION_TRACE.md) timed only one attention call.
+  [attention probe](omission-trace.md) timed only one attention call.
 - Compare each video's first sparse policy across backends. Count each
   new sparse starting length once. The other sparse policy uses that
   same length again. Compare all question scores and rotated argmax
@@ -55,4 +55,4 @@ This small pilot cannot establish accuracy equivalence.
 
 The app ran 9m46s on 23 December 2026. Modal confirmed zero tasks, no
 retries. Estimated GPU cost $0.70 by app lifetime. See the
-[blockwise attention demo](docs/attention.html) for an arithmetic example.
+[blockwise attention demo](../attention.html) for an arithmetic example.

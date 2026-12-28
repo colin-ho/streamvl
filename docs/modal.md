@@ -1,21 +1,21 @@
 # StreamVL confirmation on Modal
 
-Follow the [rented GPU guidelines](GPU_RUNS.md) for each run.
+Follow the [rented GPU guidelines](gpu-runs.md) for each run.
 
-New runs use [four-group prefill](BATCH_EVAL.md) for both the independent
+New runs use [four-group prefill](studies/batched-prefill.md) for both the independent
 2 fps multiple-choice baseline and every policy. Validation compares
 correctness by rotation, logits and scores. For the original one-group
 confirmation with free-form checks, use the pinned `compute/modal` branch
 and its original launcher. Never resume a historical job with new defaults.
 
-Use the eventual profile (workspace eventual-inc) and dev-colin. Check the
-profile and running apps before launching. Use one writer per volume.
+Set `MODAL_PROFILE` and `MODAL_ENVIRONMENT` to your own workspace, and check for
+running apps before launching. Use one writer per volume.
 The wrapper requires the Modal CLI on PATH (tested locally with 1.7.1).
 
 ```sh
 modal profile list
-modal app list --profile eventual --env dev-colin
-./launch_confirmation.sh --full
+modal app list
+./modal_runs/launch_confirmation.sh --full
 ```
 
 Omit --full to run baseline validation only. The launcher uses a single
@@ -33,8 +33,8 @@ an awake, connected client. If progress stops for ten minutes, inspect the
 stage and volume before retrying. Never start another copy while one is active.
 
 ```sh
-modal app logs --profile eventual --env dev-colin APP_ID --tail 20
-modal volume ls --profile eventual --env dev-colin streamvl-confirmation-v1 /results
+modal app logs APP_ID --tail 20
+modal volume ls streamvl-confirmation-v1 /results
 ```
 
 The image builds the frozen uv environment before mounting source files.
@@ -52,7 +52,7 @@ After checking that no previous worker remains and the dataset and weights
 are fully staged, use the original results directory's commit ID.
 
 ```sh
-./launch_confirmation.sh --resume c008e968008029e27af401e3c5d3703772aa5db7 --full
+./modal_runs/launch_confirmation.sh --resume c008e968008029e27af401e3c5d3703772aa5db7 --full
 ```
 
 This path submits the H100 function directly, bypassing the CPU coordinator.
@@ -77,7 +77,7 @@ It refuses overlapping output and checks that the evaluator still matches
 the original revision. Keep the automatic monitor pointed at the new app ID.
 
 ```sh
-MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_shards.py
+modal run --detach modal_runs/modal_shards.py
 ```
 
 The CPU coordinator assigns entire videos by decreasing maximum pair count

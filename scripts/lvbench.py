@@ -1,4 +1,4 @@
-"""Questions about real long videos, asked right away and 25 minutes later. See modal_lvbench.py.
+"""Questions about real long videos, asked right away and 25 minutes later. See modal_runs/modal_lvbench.py.
 
   select  pick the questions, after checking every video file against its annotation
   blind   the questions with no visual input

@@ -9,14 +9,14 @@ a confirmation shard.
 
 ## Run record
 
-- [Modal app](https://modal.com/apps/eventual-inc/dev-colin/ap-fi47hlrax3eCbGTYCE9vcb)
-  at commit 96b8339, profile eventual, environment dev-colin.
+- Modal app (`ap-fi47hlrax3eCbGTYCE9vcb`)
+  at commit 96b8339.
 - One H100, 4 CPUs, 32 GiB host memory. Function timeout 870 s, no application
   retries. Authorized for 15 minutes, about $1.07 GPU credits at the planning
   rate. Monitor via detached logs and app list. If interrupted, check status
   before considering another run. No partial sample counts as a result.
 - From the repo root, the launch command was
-  `MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_profile.py::profile`.
+  `modal run --detach modal_runs/modal_profile.py::profile`.
   This starts a paid job. The returned JSON is also printed after STAGE_REPORT.
 - Run `python3 -m unittest tests.test_stage_timer` locally to test accounting.
 

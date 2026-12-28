@@ -31,12 +31,12 @@ failure before expanding. Do not infer a live latency benefit.
 
 ## Run record
 
-[Detached Modal pilot](https://modal.com/apps/eventual-inc/dev-colin/ap-IlP5eJ1hrJkQcQLF39xFYi)
-at b8c0791, profile eventual, environment dev-colin. One H100 80GB,
+Detached Modal pilot (`ap-IlP5eJ1hrJkQcQLF39xFYi`)
+at b8c0791. One H100 80GB,
 4 CPUs and 32 GiB host RAM, read-only inputs. Authorized for 15 minutes
 (about $1.07 GPU credits), 870 s function timeout, no application retries.
 The paid launch command was
-`MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_omit.py::pilot`.
+`modal run --detach modal_runs/modal_omit.py::pilot`.
 Check app logs and task counts. Each completed video writes four OMISSION
 JSON records to the detached log. Partial sets cannot pass the report checks.
 

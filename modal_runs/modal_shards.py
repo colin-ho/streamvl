@@ -51,8 +51,8 @@ def coordinate(launcher: str):
 
 @app.local_entrypoint()
 def main():
-    if os.environ.get("MODAL_PROFILE") != "eventual" or os.environ.get("MODAL_ENVIRONMENT") != "dev-colin":
-        raise RuntimeError("expected eventual/dev-colin")
+    if not (os.environ.get("MODAL_PROFILE") and os.environ.get("MODAL_ENVIRONMENT")):
+        raise RuntimeError("Set MODAL_PROFILE and MODAL_ENVIRONMENT, so this can't launch in the wrong workspace")
     if subprocess.check_output(["git","status","--porcelain"]):
         raise RuntimeError("commit changes before launching")
     subprocess.run(["git","diff","--exit-code",revision,"HEAD","--","scripts","streamvl","uv.lock",

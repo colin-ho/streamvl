@@ -29,12 +29,12 @@ repeats. Report choice changes relative to four groups in the same mode.
 
 ## Run record
 
-[Detached job](https://modal.com/apps/eventual-inc/dev-colin/ap-n5sJ4MkwmtmPusZWBHWUGZ)
+Detached job (`ap-n5sJ4MkwmtmPusZWBHWUGZ`)
 from commit 79e1fd1. One NVIDIA H100 80GB HBM3, PyTorch 2.11.0+cu128,
 4 CPU cores and 32 GiB host RAM. Read-only data and weights, temporary
 kernel cache. Function timeout 870 seconds within 15 minutes authorized
 (about $1.07 GPU credits), zero application retries. Paid launch command
-`MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin modal run --detach --env dev-colin modal_budget.py::sweep`.
+`modal run --detach modal_runs/modal_budget.py::sweep`.
 Use the app list and logs to monitor. Each TRIAL line is a completed
 video-policy trial. VIDEO lines hold video index, identifier, decode
 seconds and vision seconds. Partial files cannot pass full coverage checks.
@@ -78,7 +78,7 @@ LM pipeline including MC answering. The app ran 11m10s on 24 December
 | Omit | 1,760 tokens | 65 | 6.22 | 45.87 | 91.21% |
 | Omit | 3,520 tokens | 42 | 4.91 | 44.51 | 91.97% |
 
-[Interactive chart](docs/budget.html) · [Raw data](evals/budget-h100.json)
+[Interactive chart](../budget.html) · [Raw data](../../evals/budget-h100.json)
 
 - At fixed four, removing 46.25% of visual tokens barely changed time.
   At 880 tokens, omission took 40.6% less prefill time than fixed-four

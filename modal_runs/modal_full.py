@@ -46,8 +46,8 @@ def coordinate(revision):
 
 @app.local_entrypoint()
 def main():
-    if os.environ.get("MODAL_PROFILE")!="eventual" or os.environ.get("MODAL_ENVIRONMENT")!="dev-colin":
-        raise RuntimeError("expected eventual/dev-colin")
+    if not (os.environ.get("MODAL_PROFILE") and os.environ.get("MODAL_ENVIRONMENT")):
+        raise RuntimeError("Set MODAL_PROFILE and MODAL_ENVIRONMENT, so this can't launch in the wrong workspace")
     if subprocess.check_output(["git","status","--porcelain"]):
         raise RuntimeError("commit changes first")
     coordinate.remote(subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip())

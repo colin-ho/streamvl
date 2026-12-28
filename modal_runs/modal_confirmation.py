@@ -1,4 +1,4 @@
-"""Use launch_confirmation.sh to submit the entire pipeline in detached mode."""
+"""Use modal_runs/launch_confirmation.sh to submit the entire pipeline in detached mode."""
 import hashlib
 import os
 from pathlib import Path
@@ -142,8 +142,8 @@ def pipeline(commit: str, full: bool):
 
 @app.local_entrypoint()
 def main(full: bool = False, resume: str = ""):
-    if os.environ.get("MODAL_PROFILE") != "eventual" or os.environ.get("MODAL_ENVIRONMENT") != "dev-colin":
-        raise RuntimeError("Set MODAL_PROFILE=eventual MODAL_ENVIRONMENT=dev-colin")
+    if not (os.environ.get("MODAL_PROFILE") and os.environ.get("MODAL_ENVIRONMENT")):
+        raise RuntimeError("Set MODAL_PROFILE and MODAL_ENVIRONMENT, so this can't launch in the wrong workspace")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain"]).strip():
         raise RuntimeError("Commit source changes before starting a run")

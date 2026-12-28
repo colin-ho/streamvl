@@ -1,6 +1,6 @@
 # Does query-time refresh generalize?
 
-Hypothesis: a slow background sampling rate loses accuracy mostly because its newest frame is old, so one fresh frame pair at question time recovers it. The idea came from five questions in the [first pilot](STREAMINGBENCH.md), so it needs testing on footage that did not suggest it.
+Hypothesis: a slow background sampling rate loses accuracy mostly because its newest frame is old, so one fresh frame pair at question time recovers it. The idea came from five questions in the [first pilot](streamingbench.md), so it needs testing on footage that did not suggest it.
 
 ## Strategies
 
