@@ -6,9 +6,9 @@ StreamVL runs a frozen Qwen3.5-4B on a live video stream. As frames arrive, it c
 
 | One minute of video, one H100 | Time to first token |
 |---|---|
-| No caching, from decoded frames | 702 ms |
-| Visual embeddings cached | 407 ms |
-| Visual embeddings and language model state cached | 65 ms |
+| No caching | 673 ms |
+| Visual embeddings cached | 418 ms |
+| Visual embeddings and language model state cached | 40 ms |
 
 The post covers the cost of ingesting video, accuracy on questions about video from 25 minutes earlier, and dropping visual tokens.
 
@@ -47,7 +47,7 @@ The recorded timings are in `evals/latency/`. This prints the post's latency num
 uv run scripts/latency_report.py
 ```
 
-The original code for the first-minute latency curve, the captions, the attention stall and the fixed token budgets was lost and has been rebuilt from the settings saved with the results. Their reports reproduce the published numbers from the original results, but the rebuilt measurement code hasn't been run on a GPU. Of those results, only the latency recordings are in this repo.
+The original code for the captions, the attention stall and the fixed token budgets was lost and has been rebuilt from the settings saved with the results. Their reports reproduce the published numbers from the original results, but the rebuilt measurement code hasn't been run on a GPU. Of those results, only the latency recordings are in this repo.
 
 ## Rerun on Modal
 

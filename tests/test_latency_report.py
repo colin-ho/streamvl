@@ -7,8 +7,9 @@ from scripts.latency_report import (RECORDED, by_length, captions, curve, sampli
 
 def test_curve():
     assert len(curve(RECORDED)) == 21
-    got = by_length(RECORDED)
-    assert [round(got[60][m]) for m in ("reference", "fla", "vision", "memory")] == [2355, 1533, 407, 65]
+    for field, want in (("ttft", [1079, 673, 418, 40]), ("total", [1450, 1026, 772, 390])):
+        got = by_length(RECORDED, field)[60]
+        assert [round(got[m]) for m in ("reference", "fla", "vision", "memory")] == want
 
 
 def test_captions_and_ingestion():

@@ -21,21 +21,29 @@ def read(file):
     return json.loads(file.read_text())
 
 
-def curve(folder):
-    """Per clip and history length, the median TTFT of each mode in milliseconds."""
+def asks(folder):
+    """Every run of the curve job. A live stream decodes each frame once, as it arrives, so decoding is
+    taken out of the two modes that read the video file. It is their first stage, before any other work."""
     runs = [read(f) for f in (folder / "curve").glob("v*.json")]
-    return [(r["end"], r["video"], *(median(x["ttft"] for x in r["rows"] if x["mode"] == m) for m in MODES))
-            for r in sorted(runs, key=lambda r: (r["end"], r["video"]))]
+    for x in (x for r in runs for x in r["rows"]):
+        decode = x["stages"].pop("decode_video", 0)
+        x["ttft"], x["total"] = x["ttft"] - decode, x["total"] - decode
+    return sorted(runs, key=lambda r: (r["end"], r["video"]))
 
 
-def by_length(folder):
-    """The median over every ask at each length, across clips."""
-    asks = {}
-    for f in (folder / "curve").glob("v*.json"):
-        r = read(f)
+def curve(folder):
+    """Per clip and history length, the median TTFT and then whole-answer time of each mode, in milliseconds."""
+    return [(r["end"], r["video"], *(median(x[k] for x in r["rows"] if x["mode"] == m)
+                                     for k in ("ttft", "total") for m in MODES)) for r in asks(folder)]
+
+
+def by_length(folder, field="ttft"):
+    """The median over every ask at each length, across clips. field: ttft, or total for the whole answer."""
+    times = {}
+    for r in asks(folder):
         for x in r["rows"]:
-            asks.setdefault(r["end"], {m: [] for m in MODES})[x["mode"]].append(x["ttft"])
-    return {end: {m: median(v) for m, v in got.items()} for end, got in sorted(asks.items())}
+            times.setdefault(r["end"], {m: [] for m in MODES})[x["mode"]].append(x[field])
+    return {end: {m: median(v) for m, v in got.items()} for end, got in sorted(times.items())}
 
 
 def captions(folder):
@@ -87,11 +95,12 @@ def sampling(folder):
 
 def main(folder):
     out = csv.writer(sys.stdout, lineterminator="\n")
-    out.writerow(["history_seconds", "video", *(f"{m}_median_ms" for m in MODES)])
+    out.writerow(["history_seconds", "video", *(f"{m}_median_{k}_ms" for k in ("ttft", "complete") for m in MODES)])
     out.writerows([a, b, *(round(x, 3) for x in ms)] for a, b, *ms in curve(folder))
     show = lambda d: {k: round(v, 3) if isinstance(v, float) else v for k, v in d.items()}
-    for end, got in by_length(folder).items():
-        print(f"median at {end} s", show(got))
+    for name, field in (("first token", "ttft"), ("complete answer", "total")):
+        for end, got in by_length(folder, field).items():
+            print(f"median {name} at {end} s", show(got))
     for name, got in captions(folder).items():
         memory = got.pop("memory")
         print(name, show(got))

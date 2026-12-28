@@ -1,15 +1,16 @@
 """Time to first token, ingestion, memory and captions on one H100. See modal_runs/modal_latency.py.
 
-  curve     TTFT after 5 to 60 seconds of video: from the file with either linear-attention
-            kernel, from cached visual embeddings, and from the cached language model state
+  curve     TTFT and whole answers after 5 to 60 seconds of video: with no caching and either
+            linear-attention kernel, with cached visual embeddings, and with the language model
+            state cached too. smoke is a short version of it
   captions  ingestion time, GPU memory and whole captions, for a minute of three clips
             and ten minutes of a longer one
   stall     one single-token attention call at new and repeated KV cache lengths
   starts    TTFT with a minute of video from the file, decoded frames, embeddings or state
   sampling  ingestion and TTFT over 18 minutes at 2 fps, and at 1 fps plus the newest pair
 
-The original code for curve, captions and stall was lost. They are rebuilt here from the
-settings saved with the recordings in evals/latency, and haven't been run on a GPU since.
+The original code for captions and stall was lost. They are rebuilt here from the settings
+saved with the recordings in evals/latency, and haven't been run on a GPU since.
 realtime.py times ingestion alongside generation.
 """
 import json
@@ -21,7 +22,7 @@ from statistics import mean, median
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from scripts.common import FULL, OUT, QUESTION, frames_ahead, load, sampled_frames, save, say
+from scripts.common import FULL, OUT, QUESTION, flash_only, frames_ahead, load, sampled_frames, save, say
 from streamvl.video import latest_samples, load_window, stream_pairs
 
 VIDEOS = ROOT / "data/ovo/videos"
@@ -29,6 +30,7 @@ CLIPS = ("135", "201", "309")
 LONGER = VIDEOS / "AutoEvalMetaData/44.mp4"
 HISTORY = (5, 10, 20, 30, 45, 58, 60)
 MODES = ("reference", "fla", "vision", "memory")
+CAP = 32  # tokens in an answer; every answer should stop before this
 MEMORY_MARKS = (5, 10, 20, 30, 45, 60, 120, 300, 450, 600)
 DETAILED = "Describe step by step, in detail, everything the person has done so far."
 # (backend, tokens added to the cache). The repeated offsets show which lengths were seen before.
@@ -53,27 +55,29 @@ def timed_pair(session, index, frames):
     return dict(total=(time.perf_counter() - start) * 1e3, **stages)
 
 
-def curve(out, repeats=4):
+def curve(out, clips=CLIPS, history=HISTORY, repeats=4):
+    """Whole answers from every mode at every length, so one run gives TTFT and end-to-end latency."""
     import torch
     from streamvl.engine import Engine, use_linear_attention
     from streamvl.memory import MemorySession
     engine = Engine()
+    flash_only(torch)  # or decoding one token can stall, see stall()
     say("MODEL", torch.cuda.get_device_name(), torch.__version__)
 
     def ask(mode, session, file, seconds):
         if mode == "vision":
-            return session.ask(QUESTION, 0, seconds, max_new_tokens=1)
+            return session.ask(QUESTION, 0, seconds, max_new_tokens=CAP)
         if mode == "memory":
-            return session.ask_memory(QUESTION, max_new_tokens=1)
+            return session.ask_memory(QUESTION, max_new_tokens=CAP, clock=False)
         use_linear_attention(mode)
         try:
-            return engine.answer(file, QUESTION, 0, seconds, max_new_tokens=1)
+            return engine.answer(file, QUESTION, 0, seconds, max_new_tokens=CAP)
         finally:
             use_linear_attention("fla")
 
-    for clip in CLIPS:
+    for clip in clips:
         file, session, start = clip_path(clip), MemorySession(engine), 0
-        for seconds in HISTORY:
+        for seconds in history:
             ingest = 0.
             for index, frames in stream_pairs(file, start=start, end=seconds):
                 ingest += timed_pair(session, index, frames)["total"]
@@ -83,11 +87,16 @@ def curve(out, repeats=4):
             for rep, order in enumerate(orders(repeats)):
                 for mode in order:
                     r = ask(mode, session, file, seconds)
-                    rows.append(dict(rep=rep, mode=mode, ttft=r.ttft_ms, ids=r.token_ids, stages=r.stages_ms))
+                    rows.append(dict(rep=rep, mode=mode, ttft=r.ttft_ms, steps=r.step_ms, total=r.ttft_ms + sum(r.step_ms),
+                                     ids=r.token_ids, eos=r.token_ids[-1] in engine.stop_ids, text=r.text,
+                                     stages=r.stages_ms))
             save(out / "curve" / f"v{clip}_{seconds}.json",
                  dict(video=int(clip), question=QUESTION, start=start, end=seconds, ingest_ms=ingest,
                       history=session.state.length, visual=sum(len(p) for p in session.pairs.values()), rows=rows))
-            say(clip, seconds, {m: round(median(r["ttft"] for r in rows if r["mode"] == m)) for m in MODES})
+            for m in MODES:
+                got = [r for r in rows if r["mode"] == m]
+                say(clip, seconds, m, *(f"{k} {median(r[k] for r in got):.0f}" for k in ("ttft", "total")),
+                    "tokens", [len(r["ids"]) for r in got], "finished", all(r["eos"] for r in got), got[0]["text"])
             start = seconds
 
 
@@ -275,5 +284,5 @@ def sampling(out, seconds=1080):
 
 if __name__ == "__main__":
     job, name = sys.argv[1:]
-    {"curve": curve, "captions": captions, "stall": stall, "starts": starts, "sampling": sampling}[job](OUT / name)
+    {"curve": curve, "smoke": lambda out: curve(out, CLIPS[:1], (5, 10), 1), "captions": captions, "stall": stall, "starts": starts, "sampling": sampling}[job](OUT / name)
     say("DONE", job)
