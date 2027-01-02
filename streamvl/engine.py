@@ -3,6 +3,7 @@
 The stages are explicit so each can be timed and cached on its own.
 """
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 import torch
@@ -66,6 +67,21 @@ def no_mask(*args, attention_mask=None, **kwargs):
 
 ALL_ATTENTION_FUNCTIONS.register(LONG_HISTORY, long_history_attention)
 ALL_MASK_ATTENTION_FUNCTIONS.register(LONG_HISTORY, no_mask)
+
+# Transformers runs the vision encoder's attention once per frame pair, unless the attention's name has "flash" in it.
+ONE_SIZE = "sdpa_flash_one_size"
+
+
+def one_size_attention(module, query, key, value, attention_mask, scaling=None, cu_seq_lens_q=None, max_length_q=None, **kwargs):
+    """Attention within each of many frame pairs of one size, in one call."""
+    if (len(cu_seq_lens_q) - 1) * max_length_q != query.shape[2]:
+        raise ValueError("every pair must have the same size")
+    query, key, value = (t[0].unflatten(1, (-1, max_length_q)).transpose(0, 1) for t in (query, key, value))
+    out = scaled_dot_product_attention(query, key, value, scale=scaling)
+    return out.transpose(1, 2).flatten(0, 1)[None], None
+
+
+ALL_ATTENTION_FUNCTIONS.register(ONE_SIZE, one_size_attention)
 
 
 class GrowingLayer(DynamicLayer):
@@ -156,6 +172,31 @@ class Engine:
             inputs["pixel_values_videos"].to(self.model.dtype), inputs["video_grid_thw"],
             return_dict=True)
         return torch.cat(out.pooler_output)
+
+    @contextmanager
+    def pairs_of_one_size(self):
+        config = self.model.model.visual.config
+        usual, config._attn_implementation = config._attn_implementation, ONE_SIZE
+        try:
+            yield
+        finally:
+            config._attn_implementation = usual
+
+    def preprocess_on_gpu(self, frames):
+        """Normalize frames and cut them into patches on the GPU. Returns the patches and the grid."""
+        inputs = self.processor.video_processor(videos=[torch.from_numpy(frames).to("cuda")], do_sample_frames=False,
+                                                do_resize=False, return_tensors="pt").to("cuda")
+        return inputs["pixel_values_videos"].to(self.model.dtype), inputs["video_grid_thw"]
+
+    def encode_pairs(self, frames, batch=32):
+        """Visual embeddings of frames [2 * pairs, channels, height, width], as [pairs, tokens, size], and the grid of a pair."""
+        out = []
+        with self.pairs_of_one_size():
+            for i in range(0, len(frames), 2 * batch):
+                pixels, grid = self.preprocess_on_gpu(frames[i:i + 2 * batch])
+                pairs, *size = grid[0].tolist()
+                out.append(self.encode_vision(dict(pixel_values_videos=pixels, video_grid_thw=grid)).unflatten(0, (pairs, -1)))
+        return torch.cat(out), tuple(size)
 
     def prefill(self, inputs, vision):
         """Run the prompt through the language model; return cache and next token."""
