@@ -4,6 +4,7 @@
   modal run --detach experiments/modal_app.py::prepare --source lvbench    or sb201, or heldout
   modal run --detach experiments/modal_app.py::gpu --args "latency curve v1 smoke"
   modal run --detach experiments/modal_app.py::shards --count 8 --args "accuracy run v1 keep220,keep124 sb101,ovo"
+  modal run --detach experiments/modal_app.py::gpu --args "streams run s1 smoke"
   modal volume get streamvl out/v1
 
 `gpu` runs one script on one H100. `shards` splits its videos over several, passing each its part. Finished
@@ -26,10 +27,14 @@ image = (modal.Image.debian_slim(python_version="3.12")
          .add_local_file("pyproject.toml", str(BASE / "pyproject.toml"), copy=True)
          .add_local_file("uv.lock", str(BASE / "uv.lock"), copy=True)
          .run_commands("uv sync --frozen --no-dev", "ln -s /volume/data data")
+         .run_commands("uv pip install --python .venv/bin/python --no-deps flash-attn-3==3.0.1 --index-url https://download.pytorch.org/whl/cu128",
+                       "uv pip install --python .venv/bin/python einops")  # FlashAttention 3, for the second post
          .env({"HF_HOME": "/volume/hf", "STREAMVL_OUT": "/volume/out", "PYTHONUNBUFFERED": "1",
-               "TRITON_CACHE_DIR": "/tmp/triton", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"})
+               "TRITON_CACHE_DIR": "/tmp/triton", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+               "CUDA_HOME": "/usr/local/cuda"})  # it need not exist, but PyTorch won't compile kernels.cu without the name
          .add_local_dir("streamvl", str(BASE / "streamvl"), ignore=["**/__pycache__/**"])
          .add_local_dir("experiments", str(BASE / "experiments"), ignore=["**/__pycache__/**"]))
+SECOND_POST = ("streams", "streams_accuracy")  # measured with PyTorch's default allocator
 shared = dict(image=image, volumes={"/volume": volume}, retries=0)
 
 
@@ -72,6 +77,8 @@ def prepare(source: str = ""):
 def gpu(args: str):
     os.environ["HF_HUB_OFFLINE"] = "1"
     script, *rest = shlex.split(args)
+    if script in SECOND_POST:
+        os.environ.pop("PYTORCH_CUDA_ALLOC_CONF", None)
     python(f"experiments/{script}.py", *rest)
 
 
